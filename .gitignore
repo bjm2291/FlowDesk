@@ -1,0 +1,19 @@
+# Local workspace data and generated backups
+pb_data/
+flowdesk-data.json
+flowdesk-backup-*.json
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+.env
+.env.*
+*.pem
+*.pfx
+*.key
+
+# Downloaded third-party executables
+/flowdesk-server/pocketbase
+/flowdesk-server/pocketbase.exe
