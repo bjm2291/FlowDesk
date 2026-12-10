@@ -1,6 +1,8 @@
 # FlowDesk 个人工作台
 
-**[下载 FlowDesk v2.6.0（ZIP）](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)**
+**[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 FlowDesk v2.6.0（ZIP）](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)**
+
+在线演示使用虚构示例，试用修改保留在当前标签页。
 
 FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。当前版本为 v2.6.0。
 
