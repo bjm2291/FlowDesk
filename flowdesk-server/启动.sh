@@ -12,4 +12,4 @@ if [ ! -f "./pocketbase" ]; then
 fi
 chmod +x ./pocketbase
 (sleep 1 && (open "http://127.0.0.1:8090" 2>/dev/null || xdg-open "http://127.0.0.1:8090" 2>/dev/null || true)) &
-./pocketbase serve --http=127.0.0.1:8090 --dir="${data_dir:-$PWD/pb_data}" --publicDir="$PWD/pb_public" --migrationsDir="$PWD/pb_migrations"
+./pocketbase serve --http=127.0.0.1:8090 --dir="${data_dir:-$PWD/pb_data}" --publicDir="$PWD/pb_public" --migrationsDir="$PWD/pb_migrations" --hooksDir="$PWD/pb_hooks"

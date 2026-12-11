@@ -1,5 +1,14 @@
-FlowDesk 个人工作台 v2.6.0
+FlowDesk 个人工作台 v2.7.0
 ==========================
+
+【Windows 桌面版（64 位）】
+1. 双击 FlowDesk-v2.7.0-x64-setup.exe。可在安装完成时打开 FlowDesk，之后从开始菜单启动应用。
+2. 初次启动创建空白工作台。数据默认写到 %LOCALAPPDATA%\io.flowdesk.workbench\workspace 下的 flowdesk-data.json。
+3. 打开「设置与数据 → 数据保存位置 → 选择保存目录」，在 Windows 对话框中选择其他可写目录。选中已有工作台数据的目录时，应用会先询问是否读取。
+4. 原浏览器版本可导出 JSON，在桌面端的「设置与数据 → 导入 JSON 恢复」迁移。报告和备份可通过 Windows 保存对话框选择去向。
+5. 在「设置与数据 → 大模型」配置模型。桌面程序直接发送模型请求，API Key 在当前窗口关闭后失效。
+
+安装时需要 Windows WebView2 运行时。安装器会在缺少运行时的系统上引导安装。
 
 【直接使用】
 双击 flowdesk.html。首次使用是空工作台。原来就在此浏览器和地址使用的 FlowDesk 数据会继续读取。
@@ -20,8 +29,7 @@ FlowDesk 个人工作台 v2.6.0
 有道云笔记可用 TXT、Markdown、ZIP 或粘贴文本导入，先预览、选择目标和记录。
 
 【可选 PocketBase 本机服务】
-从 https://github.com/pocketbase/pocketbase/releases 下载适合系统的 PocketBase，将可执行文件放入 flowdesk-server。
-Windows 双击 flowdesk-server\启动.bat。macOS 或 Linux 运行「./启动.sh」。
+Windows 双击 flowdesk-server\启动.bat，macOS 或 Linux 使用对应的 PocketBase 二进制和「./启动.sh」。
 默认访问 http://127.0.0.1:8090，数据库在 flowdesk-server 下的 pb_data。
 要指定其他数据目录，将绝对路径作为启动脚本的第一个参数。进入 flowdesk-server 后可运行下列命令。
 Windows PowerShell    .\启动.bat "D:\FlowDeskData"
@@ -29,7 +37,7 @@ macOS 或 Linux         ./启动.sh "$HOME/FlowDeskData"
 
 迁移旧数据库时先停止服务，再把整个 pb_data 复制到新目录，最后带新目录参数启动。
 v2.6.0 增加了报告模板存储。已运行的 PocketBase 需要重启一次，让新迁移生效。
-服务端资料也可以从页面用 JSON 导入和导出。项目的 state 集合使用无账号规则，默认仅供本机访问。
+服务端资料也可以从页面用 JSON 导入和导出。随包的 state 集合使用无账号规则，默认仅供本机访问。
 
 【动态宠物】
 可以用鼠标或手指将宠物拖到屏幕内任意位置，刷新后会记住。点击宠物可查看工作提示。
@@ -41,3 +49,13 @@ v2.6.0 增加了报告模板存储。已运行的 PocketBase 需要重启一次�
 3. 点击生成。文本可在预览中修改，也可下载保留原排版的 Word 报告。
 4. 在模板里写 {{周期}}、{{完成事项}}、{{项目进展}}、{{下期计划}} 等占位符。也可使用常见章节标题。
 5. 识别不到填充位置时，报告会附到模板末尾。报告中心提供可下载的示例及全部占位符。
+
+【大模型与文档助手】
+1. 打开「设置与数据 → 大模型 → 模型配置」，填写兼容 Chat Completions 的 API 基础地址及模型 ID。
+2. 本机 Ollama 通常填写 http://127.0.0.1:11434/v1，LM Studio 通常填写 http://127.0.0.1:1234/v1。云端服务填写供应商提供的 HTTPS 地址，并单独填写 API Key。
+3. 点「测试连接」确认模型能返回文本，再点击「保存设置」。地址和模型保存在当前应用的本地设置中，API Key 只用于当前会话，不随工作台、JSON 备份或 PocketBase 数据保存。
+4. 在「文档助手」选择 DOCX、TXT、Markdown、CSV、JSON 或粘贴原文。检查提取的文字后，选择摘要、行动项或报告素材并点击「发送给模型」。PDF 可先复制可选文字，再粘贴处理。
+5. 可把解析结果保存为笔记或作为报告素材。生成周报、月报或年终总结后，点「AI 辅助」选择要修改的段落。核对建议后可应用到报告。Word 模板仍按原格式导出。
+
+双击 HTML 时可直连允许浏览器跨域的模型服务。若接口有跨域限制，请用更新后的启动脚本打开本机 PocketBase 页面。该入口会经本机转发请求。两个入口各有自己的浏览器存储，如需迁移可导出、导入 JSON。
+模型是在你点击发送后收到所选文本。使用云端接口时，这些文字会发给配置的供应商。

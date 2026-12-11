@@ -11,4 +11,4 @@ if not exist "pocketbase.exe" (
   exit /b 1
 )
 start "" "http://127.0.0.1:8090"
-pocketbase.exe serve --http=127.0.0.1:8090 --dir="%FLOWDESK_DATA_DIR%" --publicDir="%~dp0pb_public" --migrationsDir="%~dp0pb_migrations"
+pocketbase.exe serve --http=127.0.0.1:8090 --dir="%FLOWDESK_DATA_DIR%" --publicDir="%~dp0pb_public" --migrationsDir="%~dp0pb_migrations" --hooksDir="%~dp0pb_hooks"

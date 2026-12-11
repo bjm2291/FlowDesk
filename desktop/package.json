@@ -1,0 +1,13 @@
+{
+  "name": "flowdesk-desktop",
+  "version": "2.7.0",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "prepare:desktop": "node scripts/prepare.cjs",
+    "build:windows": "node scripts/build-windows.cjs"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}
