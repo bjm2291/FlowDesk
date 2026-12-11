@@ -1,6 +1,6 @@
 [package]
 name = "flowdesk"
-version = "2.7.0"
+version = "2.7.1"
 edition = "2021"
 description = "FlowDesk 个人工作台"
 

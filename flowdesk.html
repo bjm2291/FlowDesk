@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FlowDesk · 个人工作台 v2.7.0</title>
+<title>FlowDesk · 个人工作台 v2.7.1</title>
 <style>
 :root{
   --bg:#f5f6f9; --bg-soft:#eceef3;
@@ -134,6 +134,10 @@ body.sb-collapsed .sidebar{width:0;border-right-width:0;pointer-events:none}
 .btn-sm{padding:4px 9px;font-size:12px;border-radius:7px}
 .btn-xs{padding:2px 7px;font-size:11px;border-radius:6px}
 .btn-danger{color:var(--rose-fg);border-color:var(--rose-bg);background:var(--rose-bg)}
+.no-tasks .sb-actions [data-act="new-task"]{min-height:36px;font-size:13px}
+.first-task{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding:16px 20px;margin-bottom:14px;border:1px solid var(--border);border-radius:var(--radius);background:var(--indigo-bg);color:var(--indigo-fg)}
+.first-task p{margin-top:3px;color:var(--text-2);font-size:13px}
+.first-task .btn{min-height:42px;padding-inline:18px;font-size:14px}
 
 .card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
 .card-head{padding:12px 16px;border-bottom:1px solid var(--border-2);display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -252,14 +256,20 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
 .kpi-lbl{font-size:12px;color:var(--text-3)}
 
 /* Theme popover */
-.theme-pop{position:absolute;top:48px;right:16px;width:300px;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);padding:14px;z-index:80;display:none}
+.theme-pop{position:absolute;top:48px;right:0;width:min(336px,calc(100vw - 16px));max-height:calc(100dvh - 64px);overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-lg);padding:14px;z-index:80;display:none}
 .theme-pop.open{display:block;animation:fadeIn .12s ease-out}
-.swatch-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:6px}
-.swatch{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer}
-.swatch.active{border-color:var(--text);transform:scale(1.1)}
+.theme-mode{display:flex;margin:8px 0 12px}
+.theme-mode button{flex:1}
+.theme-label{margin:12px 0 6px;color:var(--text-2);font-size:12px;font-weight:600}
+.swatch-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.swatch{display:grid;justify-items:center;gap:3px;padding:6px 1px;border:1px solid var(--border);border-radius:8px;background:var(--card-2);font-size:11px}
+.swatch-color{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--preview-color)}
+.swatch:hover,.swatch[aria-pressed="true"]{background:var(--indigo-bg);border-color:var(--indigo);color:var(--indigo-fg)}
+.swatch[aria-pressed="true"] .swatch-color::after{content:"";width:8px;height:8px;background:white;border-radius:50%;box-shadow:0 0 0 1px #1118}
 .wp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
-.wp-thumb{height:38px;border-radius:7px;border:2px solid transparent;cursor:pointer;font-size:10px;display:flex;align-items:center;justify-content:center;color:var(--text-2);background:var(--bg-soft)}
-.wp-thumb.active{border-color:var(--indigo)}
+.wp-thumb{height:38px;border-radius:7px;border:2px solid var(--border);font-size:11px;display:flex;align-items:center;justify-content:center;background:var(--bg-soft)}
+.wp-thumb span{padding:1px 4px;border-radius:4px;background:var(--card);color:var(--text-2)}
+.wp-thumb[aria-pressed="true"]{border-color:var(--indigo);box-shadow:var(--ring)}
 
 /* Modal & Toast & Pet */
 .modal-layer{position:fixed;inset:0;background:rgba(10,12,18,.48);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
@@ -369,7 +379,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
   .search-box input{padding-right:6px}
   #topPomoBtn{display:none}
   #syncPill:not(.err){display:none}
-  .theme-pop{right:0;width:min(300px,calc(100vw - 16px))}
+  .theme-trigger-label{display:none}
   .grid-2,.grid-eq-2,.lobby3,.lobby-left-pair{grid-template-columns:minmax(0,1fr)}
   .card-head{flex-wrap:wrap}
   .week-strip{gap:3px}
@@ -387,7 +397,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="sb-logo">F</div>
         <div style="min-width:0">
           <div class="sb-title">FlowDesk</div>
-          <div class="sb-sub">个人工作台 v2.7.0</div>
+          <div class="sb-sub">个人工作台 v2.7.1</div>
         </div>
       </div>
       <button class="btn btn-xs" data-act="toggle-sidebar" title="收起左侧栏 (⌘B)" aria-label="收起左侧栏">«</button>
@@ -438,7 +448,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="search-results" id="searchResults" role="region" aria-label="搜索结果"></div>
         <button class="sync-pill" id="syncPill" data-act="goto" data-view="migrate" aria-live="polite">加载数据</button>
         <button class="btn btn-sm" id="topPomoBtn" data-act="goto" data-view="today">⏱ <span id="topPomoTxt">25:00</span></button>
-        <button class="btn btn-sm" data-act="open-theme-pop" aria-label="外观与主题" aria-controls="themePop" aria-expanded="false" title="外观与主题">🎨</button>
+        <button class="btn btn-sm" data-act="open-theme-pop" aria-label="外观与主题" aria-controls="themePop" aria-expanded="false" title="外观与主题">🎨 <span class="theme-trigger-label">主题</span></button>
         <div class="theme-pop" id="themePop"></div>
       </div>
     </header>
@@ -552,7 +562,7 @@ var POMO_BREAK = 5 * 60;
 var TL_START = 8;
 var TL_END = 21;
 var TL_H = 42;
-var APP_VERSION = '2.7.0';
+var APP_VERSION = '2.7.1';
 var DESKTOP = document.documentElement.dataset.desktop === 'tauri' && !!window.__TAURI__?.core?.invoke;
 var STORE_KEY = 'flowdesk.v1';
 function desktopInvoke(command,args){
@@ -723,7 +733,7 @@ function normalizeState(o){
 
   var settings = o.settings = plainObject(o.settings) ? o.settings : {};
   settings.theme = oneOf(settings.theme, ['light','dark','system'], 'light');
-  settings.accent = /^#[0-9a-f]{6}$/i.test(settings.accent) ? settings.accent : '';
+  settings.accent = /^#[0-9a-f]{6}$/i.test(settings.accent) ? settings.accent.toLowerCase() : '';
   settings.wp = oneOf(settings.wp, ['none','mist','dusk','forest','custom'], 'none');
   settings.wallpaper = safeImage(settings.wallpaper) ? settings.wallpaper : '';
   var point = settings.petPosition;
@@ -1584,8 +1594,13 @@ function miniPomoHTML(){
   return h;
 }
 
+function firstTaskHTML(){
+  if(S.tasks.length) return '';
+  return '<section class="first-task" aria-label="开始创建任务"><div><h2>还没有任务</h2><p>添加第一项任务，开始安排工作。</p></div><button class="btn btn-pri" data-act="new-task">+ 新建任务</button></section>';
+}
+
 function renderLobby(){
-  var h = '<div class="quick-bar"><input id="quickInput" type="text" placeholder="短语法快速录入：如「准备读书活动提纲 @明天 #示例项目 50m !!」按 Enter 创建…" /><button class="btn btn-pri" data-act="quick-add">快速创建</button></div>';
+  var h = firstTaskHTML() + '<div class="quick-bar"><input id="quickInput" type="text" placeholder="短语法快速录入：如「准备读书活动提纲 @明天 #示例项目 50m !!」按 Enter 创建…" /><button class="btn btn-pri" data-act="quick-add">快速创建</button></div>';
   h += '<div class="lobby3">';
   // 左栏
   h += '<div class="vstack lobby-left-pair">' + miniCalHTML() + weekRhythmHTML() + '</div>';
@@ -1645,7 +1660,7 @@ function renderToday(){
   var list = searchFilter(todayTasks(), ['title','desc']);
   var doneCnt = list.filter(function(t){return t.status==='done';}).length;
   var pct = list.length ? Math.round(doneCnt/list.length*100) : 0;
-  var h = '<div class="grid-2"><div class="vstack">';
+  var h = firstTaskHTML() + '<div class="grid-2"><div class="vstack">';
   h += '<div class="card"><div class="card-head"><h2>☀️ 今日聚焦任务流</h2><span class="sub">已完成 ' + doneCnt + '/' + list.length + ' (' + pct + '%)</span></div><div class="card-body">';
   h += '<div class="wk-bar-bg" style="height:8px;margin-bottom:14px"><div class="wk-bar-fill" style="width:' + pct + '%"></div></div>';
   h += list.length ? list.map(taskRowHTML).join('') : emptyHTML('今日暂无聚焦任务');
@@ -1658,6 +1673,10 @@ function renderToday(){
 
 /* 12. 任务与四象限 */
 function renderTasks(){
+  if(!S.tasks.length){
+    $('#tasksRoot').innerHTML = firstTaskHTML();
+    return;
+  }
   var list = searchFilter(S.tasks, ['title','desc']);
   if(S.ui.filterProject !== 'all') list = list.filter(function(t){ return t.projectId === (S.ui.filterProject==='unassigned'?'':S.ui.filterProject); });
   if(S.ui.filterQuad !== 'all') list = list.filter(function(t){ return t.priority === S.ui.filterQuad; });
@@ -2145,7 +2164,10 @@ function bindImportDnD(){
 }
 
 /* 19. 外观（主题色 HSL 派生 & 壁纸压缩） */
-var ACCENT_PRESETS = ['', '#5b5bd6', '#0d9488', '#2563eb', '#d97706', '#e11d48', '#7c3aed', '#059669'];
+var ACCENT_PRESETS = [
+  {hex:'', name:'默认'}, {hex:'#5b5bd6', name:'靛蓝'}, {hex:'#0d9488', name:'青绿'}, {hex:'#2563eb', name:'海蓝'},
+  {hex:'#d97706', name:'琥珀'}, {hex:'#e11d48', name:'玫瑰'}, {hex:'#7c3aed', name:'紫罗兰'}, {hex:'#059669', name:'翡翠'}
+];
 var WALLPAPERS = [
   { id:'none', name:'无壁纸', css:'none' },
   { id:'mist', name:'晨雾', css:'linear-gradient(135deg,#e0e7ff 0%,#f5f3ff 50%,#ecfeff 100%)' },
@@ -2192,11 +2214,11 @@ function applyAccent(){
   set('--indigo-lt', Math.min(s,82), dark ? 75 : 45);
   set('--indigo-bg', Math.min(s,64), dark ? 21 : 90);
   set('--indigo-fg', Math.min(s,75), dark ? 79 : 32);
-  set('--bg', Math.min(s,27), dark ? 10 : 94);
+  set('--bg', Math.min(s,34), dark ? 10 : 95);
   set('--bg-soft', Math.min(s,33), dark ? 16 : 89);
   set('--card', Math.min(s,24), dark ? 14 : 99);
   set('--card-2', Math.min(s,29), dark ? 17 : 96);
-  set('--chrome', Math.min(s,38), dark ? 13 : 96);
+  set('--chrome', Math.min(s,46), dark ? 14 : 93);
   set('--border', Math.min(s,22), dark ? 25 : 85);
   set('--border-2', Math.min(s,18), dark ? 20 : 91);
   root.style.setProperty('--ring','0 0 0 3px color-mix(in srgb,var(--indigo) 24%,transparent)');
@@ -2250,25 +2272,28 @@ async function compressImage(file){
 function renderThemePop(){
   var pop = $('#themePop');
   if(!pop) return;
-  var h = '<div style="font-weight:700;font-size:13px;margin-bottom:8px">外观设置</div>';
-  h += '<div class="segmented" style="width:100%;margin-bottom:10px">' +
+  var active = document.activeElement;
+  var focusedAction = pop.contains(active) && active.dataset.act;
+  var h = '<h3>外观设置</h3>';
+  h += '<div class="segmented theme-mode" role="group" aria-label="明暗模式">' +
     [['light','浅色'],['dark','深色'],['system','跟随系统']].map(function([key,label]){
       var active = S.settings.theme === key;
-      return '<button style="flex:1" class="' + (active?'active':'') + '" aria-pressed="' + active + '" data-act="set-theme" data-v="' + key + '">' + label + '</button>';
+      return '<button class="' + (active?'active':'') + '" aria-pressed="' + active + '" data-act="set-theme" data-v="' + key + '">' + label + '</button>';
     }).join('') + '</div>';
-  h += '<div style="font-size:11.5px;color:var(--text-3)">整站配色</div><div class="swatch-row">';
-  ACCENT_PRESETS.forEach(function(hex, i){
-    var col = hex || '#5b5bd6';
-    h += '<button class="swatch ' + (S.settings.accent===hex?'active':'') + '" style="background:' + col + '" aria-pressed="' + (S.settings.accent===hex) + '" aria-label="' + ['默认靛蓝','靛蓝','青绿','海蓝','琥珀','玫瑰','紫罗兰','翡翠'][i] + '" data-act="set-accent" data-hex="' + hex + '"></button>';
+  h += '<p class="theme-label" id="themeColors">整站配色</p><div class="swatch-row" role="group" aria-labelledby="themeColors">';
+  ACCENT_PRESETS.forEach(function(preset){
+    var color = preset.hex || '#5b5bd6';
+    h += '<button class="swatch" style="--preview-color:' + color + '" aria-pressed="' + (S.settings.accent===preset.hex) + '" data-act="set-accent" data-hex="' + preset.hex + '"><span class="swatch-color" aria-hidden="true"></span>' + preset.name + '</button>';
   });
-  h += '</div><div style="font-size:11.5px;color:var(--text-3);margin-top:10px">背景壁纸</div><div class="wp-grid">';
+  h += '</div><p class="theme-label" id="themeWallpapers">背景壁纸</p><div class="wp-grid" role="group" aria-labelledby="themeWallpapers">';
   WALLPAPERS.forEach(function(w){
-    h += '<button class="wp-thumb ' + (S.settings.wp===w.id?'active':'') + '" style="background:' + (w.css==='none'?'var(--bg-soft)':w.css) + '" data-act="set-wp" data-v="' + w.id + '">' + w.name + '</button>';
+    h += '<button class="wp-thumb" style="background:' + (w.css==='none'?'var(--bg-soft)':w.css) + '" aria-pressed="' + (S.settings.wp===w.id) + '" data-act="set-wp" data-v="' + w.id + '"><span>' + w.name + '</span></button>';
   });
   h += '</div><div class="hstack" style="margin-top:10px"><label class="btn btn-xs" style="cursor:pointer">上传背景图<input id="wpFileInput" type="file" accept="image/*" style="display:none" /></label>';
   if(S.settings.wp !== 'none') h += '<button class="btn btn-xs" data-act="clear-wp">清除背景</button>';
   h += '</div>';
   pop.innerHTML = h;
+  if(focusedAction) $(focusedAction === 'clear-wp' ? '[data-act="set-wp"][data-v="none"]' : '[data-act="' + focusedAction + '"][aria-pressed="true"]', pop)?.focus();
 }
 
 /* 20. 弹窗层 */
@@ -3536,6 +3561,7 @@ function refreshChrome(){
   $('#tbTitle').textContent = m[0];
   $('#tbSub').textContent = m[1];
   document.body.classList.toggle('sb-collapsed', !!S.ui.sbCollapsed);
+  document.body.classList.toggle('no-tasks', !S.tasks.length);
   updateSyncPill();
   paintPomo();
 }

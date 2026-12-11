@@ -1,5 +1,6 @@
 const { mkdirSync, readFileSync, readdirSync, writeFileSync } = require('node:fs');
 const { resolve } = require('node:path');
+const { version } = require('../package.json');
 
 const desktop = resolve(__dirname, '..');
 const source = readFileSync(resolve(desktop, '..', 'flowdesk.html'), 'utf8');
@@ -7,8 +8,8 @@ const demo = readFileSync(resolve(desktop, 'scripts', 'fictional-demo.js'), 'utf
 const start = source.indexOf('function buildSeed(){');
 const end = source.indexOf('/* 4. 存储层 */', start);
 const htmlTag = '<html lang="zh-CN" data-theme="light">';
-if (start < 0 || end <= start || !source.includes(htmlTag) || !source.includes('v2.7.0')) {
-  throw new Error('找不到 FlowDesk v2.7.0 的桌面入口或演示数据定义');
+if (start < 0 || end <= start || !source.includes(htmlTag) || !source.includes(`v${version}`)) {
+  throw new Error(`找不到 FlowDesk v${version} 的桌面入口或演示数据定义`);
 }
 
 const page = (source.slice(0, start) + demo + '\n\n' + source.slice(end))

@@ -1,12 +1,12 @@
 # FlowDesk 个人工作台
 
-**[下载 FlowDesk v2.7.0（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.0/FlowDesk-v2.7.0-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.6.0（浏览器离线 ZIP）](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)**
+**[下载 FlowDesk v2.7.1（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.1/FlowDesk-v2.7.1-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.6.0（浏览器离线 ZIP）](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)**
 
-FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。v2.7.0 提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
+FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。v2.7.1 提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
 
 ## 安装 Windows 桌面版
 
-1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.0-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.0/FlowDesk-v2.7.0-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
+1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.1-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.1/FlowDesk-v2.7.1-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
 2. 安装完成时打开 FlowDesk，之后可从开始菜单启动。工作台会在独立窗口打开，无需打开浏览器或启动 PocketBase。
 3. 首次启动是空白工作台。如果电脑缺少 WebView2，安装器会引导联网安装该运行时。工作台的本地功能可离线使用，模型功能需要能访问配置的模型服务。
 
