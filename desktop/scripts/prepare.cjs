@@ -1,4 +1,4 @@
-const { mkdirSync, readFileSync, readdirSync, writeFileSync } = require('node:fs');
+const { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } = require('node:fs');
 const { resolve } = require('node:path');
 const { version } = require('../package.json');
 
@@ -26,7 +26,16 @@ if (privatePatterns.some((pattern) => pattern.test(page))) {
 
 const dist = resolve(desktop, 'dist');
 mkdirSync(dist, { recursive: true });
-if (readdirSync(dist).some((file) => file !== 'index.html')) {
-  throw new Error('桌面前端发布目录应只包含生成的 index.html');
+if (readdirSync(dist).some((file) => !['index.html', 'vendor'].includes(file))) {
+  throw new Error('桌面前端发布目录包含不在清单中的文件');
+}
+const vendorOutput = resolve(dist, 'vendor');
+const vendorFiles = ['pdf-text.js', 'PDFJS-LICENSE.txt'];
+mkdirSync(vendorOutput, { recursive: true });
+if (readdirSync(vendorOutput).some((file) => !vendorFiles.includes(file))) {
+  throw new Error('桌面前端的 PDF 资源目录包含不在清单中的文件');
+}
+for (const file of vendorFiles) {
+  copyFileSync(resolve(desktop, '..', 'vendor', file), resolve(vendorOutput, file));
 }
 writeFileSync(resolve(dist, 'index.html'), page, 'utf8');

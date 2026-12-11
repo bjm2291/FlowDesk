@@ -2,6 +2,8 @@
 pb_data/
 flowdesk-data.json
 flowdesk-backup-*.json
+flowdesk-note-originals-*.zip
+yd.*/
 *.db
 *.db-shm
 *.db-wal

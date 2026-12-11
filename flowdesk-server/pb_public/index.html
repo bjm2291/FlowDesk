@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FlowDesk · 个人工作台 v2.7.1</title>
+<title>FlowDesk · 个人工作台 v2.7.2</title>
 <style>
 :root{
   --bg:#f5f6f9; --bg-soft:#eceef3;
@@ -340,6 +340,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
 
 .drop-zone{border:2px dashed var(--border);border-radius:12px;padding:24px;text-align:center;background:var(--card-2);transition:border-color .15s}
 .drop-zone.drag{border-color:var(--indigo);background:var(--indigo-bg)}
+.note-preview{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden;white-space:pre-line;overflow-wrap:anywhere;color:var(--text-2);font-size:12.5px;margin-top:6px}
 
 .empty{text-align:center;padding:24px 12px;color:var(--text-3);font-size:13px}
 .empty .sub{font-size:11.5px;color:var(--text-4);margin-top:4px}
@@ -397,7 +398,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="sb-logo">F</div>
         <div style="min-width:0">
           <div class="sb-title">FlowDesk</div>
-          <div class="sb-sub">个人工作台 v2.7.1</div>
+          <div class="sb-sub">个人工作台 v2.7.2</div>
         </div>
       </div>
       <button class="btn btn-xs" data-act="toggle-sidebar" title="收起左侧栏 (⌘B)" aria-label="收起左侧栏">«</button>
@@ -562,7 +563,7 @@ var POMO_BREAK = 5 * 60;
 var TL_START = 8;
 var TL_END = 21;
 var TL_H = 42;
-var APP_VERSION = '2.7.1';
+var APP_VERSION = '2.7.2';
 var DESKTOP = document.documentElement.dataset.desktop === 'tauri' && !!window.__TAURI__?.core?.invoke;
 var STORE_KEY = 'flowdesk.v1';
 function desktopInvoke(command,args){
@@ -679,6 +680,9 @@ function normalizeState(o){
   });
 
   o.version = 1;
+  o.notes.forEach(function(note){
+    if(note.original != null && !validNoteOriginal(note.original)) throw new Error('备份中的笔记原件无效');
+  });
   var projectIds = new Set(o.projects.map(function(p){
     p.color = oneOf(p.color, Object.keys(ST_COLORS), 'indigo');
     return p.id;
@@ -777,6 +781,16 @@ function openLinkDB(){
   }
   return idbConnection;
 }
+async function browserSetting(key, value){
+  var db = await openLinkDB();
+  return new Promise(function(resolve, reject){
+    var tx = db.transaction('settings', value === undefined ? 'readonly' : 'readwrite');
+    var store = tx.objectStore('settings');
+    var request = value === undefined ? store.get(key) : store.put(value, key);
+    tx.oncomplete = function(){ resolve(request.result); };
+    tx.onabort = tx.onerror = function(){ reject(new Error('无法读取或写入浏览器数据库')); };
+  });
+}
 async function folderLink(value){
   if(DESKTOP){
     if(value === undefined){
@@ -785,14 +799,7 @@ async function folderLink(value){
     }
     return desktopInvoke('desktop_set_link',{id:value.handle.id,base:value.base});
   }
-  var db = await openLinkDB();
-  return new Promise(function(resolve, reject){
-    var tx = db.transaction('settings', value === undefined ? 'readonly' : 'readwrite');
-    var store = tx.objectStore('settings');
-    var request = value === undefined ? store.get('folder') : store.put(value, 'folder');
-    tx.oncomplete = function(){ resolve(request.result); };
-    tx.onabort = tx.onerror = function(){ reject(new Error('无法记住目录授权')); };
-  });
+  return browserSetting('folder',value);
 }
 async function fileSignature(raw){
   if(raw === null) return null;
@@ -830,6 +837,7 @@ function folderCapable(){
   return DESKTOP || typeof window.showDirectoryPicker === 'function' && !!window.indexedDB && !!window.crypto?.subtle;
 }
 
+var LARGE_WORKSPACE_KEY = 'flowdesk.large-workspace.v1';
 var Store = {
   mode:'browser',
   raw:null,
@@ -840,6 +848,8 @@ var Store = {
   initialError:'',
   busy:false,
   queue:Promise.resolve(),
+  cacheQueue:Promise.resolve(),
+  largeCache:false,
   timer:null,
   serverBase: DESKTOP ? '' : (window.__FLOWDESK_API__ || ''),
   serverAvailable: !DESKTOP && (!!window.__FLOWDESK_API__ || (location.protocol !== 'file:' && document.documentElement.dataset.server === 'pocketbase')),
@@ -855,19 +865,32 @@ var Store = {
 
   cache: function(raw){
     Store.raw = raw;
-    try{
-      localStorage.setItem(STORE_KEY, raw);
-      Store.cacheError = false;
-    }catch(err){
-      if(!Store.cacheError) toast('浏览器缓存写入失败，请检查保存状态或导出备份');
-      Store.cacheError = true;
+    if(!Store.largeCache && raw.length < 1024*1024){
+      try{
+        localStorage.setItem(STORE_KEY, raw);
+        Store.cacheError = false;
+        return;
+      }catch(_){}
     }
+    Store.largeCache = true;
+    Store.cacheQueue = Store.cacheQueue.then(async function(){
+      await browserSetting(LARGE_WORKSPACE_KEY,raw);
+      localStorage.setItem(LARGE_WORKSPACE_KEY,'yes');
+      if(Store.raw === raw) Store.cacheError = false;
+    }).catch(function(){
+      if(Store.raw === raw){
+        if(!Store.cacheError) toast('浏览器缓存写入失败，请检查保存状态或导出备份');
+        Store.cacheError = true;
+      }
+    }).then(updateSyncPill);
+    return Store.cacheQueue;
   },
 
   load: async function(){
     var useBrowser = false;
     try{
-      var raw = localStorage.getItem(STORE_KEY);
+      Store.largeCache = localStorage.getItem(LARGE_WORKSPACE_KEY) === 'yes';
+      var raw = Store.largeCache ? await browserSetting(LARGE_WORKSPACE_KEY) : localStorage.getItem(STORE_KEY);
       if(raw){
         S = normalizeState(JSON.parse(raw));
         Store.raw = raw;
@@ -1040,7 +1063,8 @@ var Store = {
   flush: function(){
     clearTimeout(Store.timer);
     Store.timer = null;
-    Store.queue = Store.queue.then(function(){
+    Store.queue = Store.queue.then(async function(){
+      await Store.cacheQueue;
       if(!Store.pending || Store.busy) return;
       if(Store.mode === 'folder') return Store.flushFolder(Store.raw);
       if(Store.mode === 'server') return Store.push(Store.raw);
@@ -1182,7 +1206,7 @@ async function useBrowserStorage(){
   await Store.flush();
   Store.busy = true;
   try{
-    Store.cache(JSON.stringify(S));
+    await Store.cache(JSON.stringify(S));
     if(Store.cacheError) return;
     if(Store.serverAvailable) localStorage.setItem(BROWSER_KEY, 'yes');
     if(Store.link) await folderLink(null);
@@ -1755,10 +1779,15 @@ function renderInbox(){
   }).join('') : emptyHTML('收集箱已清空');
   h += '</div></div>';
 
-  h += '<div class="card"><div class="card-head"><h3>🗒️ 工作笔记</h3><button class="btn btn-xs btn-pri" data-act="new-note">+ 新建笔记</button></div><div class="card-body">';
+  h += '<div class="card"><div class="card-head"><h3>🗒️ 工作笔记</h3><div class="hstack">';
+  if(S.notes.some(function(note){return note.original;})) h += '<button class="btn btn-xs" data-act="export-note-originals">导出原件 ZIP</button>';
+  h += '<button class="btn btn-xs btn-pri" data-act="new-note">+ 新建笔记</button></div></div><div class="card-body">';
   var notes = searchFilter(S.notes, ['title','content']);
   h += notes.length ? notes.map(function(n){
-    return '<div class="task-row" style="flex-direction:column;align-items:stretch"><div style="display:flex;justify-content:space-between;align-items:center"><b>' + esc(n.title) + '</b><div class="hstack"><span style="font-size:11px;color:var(--text-4)">' + esc(n.updatedAt) + '</span><button class="btn btn-xs" data-act="edit-note" data-id="' + esc(n.id) + '">✎</button><button class="btn btn-xs" data-act="del-note" data-id="' + esc(n.id) + '">×</button></div></div><div style="font-size:12.5px;color:var(--text-2);white-space:pre-line;margin-top:6px">' + esc(n.content) + '</div></div>';
+    var id = esc(n.id);
+    return '<div class="task-row" style="flex-direction:column;align-items:stretch"><div class="hstack" style="justify-content:space-between"><b>' + esc(n.title) + '</b><div class="hstack"><span style="font-size:11px;color:var(--text-4)">' + esc(n.updatedAt) + '</span><button class="btn btn-xs" data-act="edit-note" data-id="' + id + '" aria-label="查看或编辑笔记">✎</button><button class="btn btn-xs" data-act="del-note" data-id="' + id + '" aria-label="删除笔记">×</button></div></div>' +
+      (n.original ? '<div class="hstack storage-detail"><span style="flex:1;min-width:0">' + esc(n.original.path) + '</span><button class="btn btn-xs" data-act="export-note-original" data-id="' + id + '">保存原件</button></div>' : '') +
+      '<div' + (n.original ? ' class="note-preview"' : ' style="font-size:12.5px;color:var(--text-2);white-space:pre-line;margin-top:6px"') + '>' + esc(n.content || (n.original ? '未提取到可编辑文字，可保存原件查看。' : '')) + '</div></div>';
   }).join('') : emptyHTML('暂无笔记');
   h += '</div></div></div>';
   $('#inboxRoot').innerHTML = h;
@@ -1945,7 +1974,13 @@ function drawAnalyticsCharts(){
 }
 
 /* 18. 设置与有道云导入引擎 */
-var impState = { step:1, records:[], mode:'task', source:'youdao' };
+var impState = { step:1, records:[], mode:'task', busy:false, summary:'', imported:0 };
+var MAX_NOTE_FILE = 16*1024*1024;
+var MAX_NOTE_BATCH = 24*1024*1024;
+var MAX_WORKSPACE_BYTES = 32*1024*1024;
+var MAX_NOTE_TEXT = 120000;
+var MAX_IMPORT_FILES = 1000;
+var pdfTextLoader;
 
 function renderMigrate(){
   var h = '<div class="grid-eq-2">';
@@ -1983,21 +2018,28 @@ function renderMigrate(){
   h += '<div style="font-size:11.5px;color:var(--text-4);margin-top:10px">FlowDesk v' + APP_VERSION + '</div>';
   h += '</div></div></div>';
 
-  // 右：有道云笔记 / TXT / ZIP 导入引擎
-  h += '<div class="card"><div class="card-head"><h3>📦 外部笔记导入（有道云 TXT / ZIP）</h3><span class="sub">纯浏览器本地解析</span></div><div class="card-body">';
+  h += '<div class="card"><div class="card-head"><h3>📦 有道云笔记导入与导出</h3><span class="sub">本地解析</span></div><div class="card-body">';
+  if(S.notes.some(function(note){return note.original;})) h += '<div class="hstack" style="margin-bottom:12px"><button class="btn btn-sm" data-act="export-note-originals">导出原件 ZIP</button></div>';
   if(impState.step === 1){
-    h += '<div class="drop-zone" id="impDropZone"><div>拖入有道云笔记导出的 <b>.txt</b> 或 <b>.zip</b> 包</div><div style="font-size:12px;color:var(--text-3);margin:6px 0 12px">自动识别 UTF-8 / GB18030 编码、日期分隔与清单条目</div><label class="btn btn-pri btn-sm" style="cursor:pointer">选择文件<input id="impFileInput" type="file" accept=".txt,.md,.zip" multiple style="display:none" /></label></div>';
+    h += '<div class="drop-zone" id="impDropZone"><div>选择或拖入有道导出的文件夹、ZIP 或单个文件</div><p class="storage-detail" style="margin:6px 0 12px">PDF 和有道思维导图导入为笔记并保留原件。TXT、Markdown 和粘贴文本可按行导入。</p>';
+    h += impState.busy ? '<div id="impProgress" role="status">正在读取文件…</div>' : '<div class="hstack" style="justify-content:center"><label class="btn btn-pri btn-sm">选择有道导出文件夹<input id="impFolderInput" type="file" webkitdirectory multiple hidden /></label><label class="btn btn-sm">选择文件<input id="impFileInput" type="file" accept=".pdf,.mindmap,.txt,.md,.zip" multiple hidden /></label></div>';
+    h += '</div>';
+    if(impState.summary) h += '<p class="storage-detail" role="status">' + esc(impState.summary) + '</p>';
     h += '<div style="margin-top:12px"><div style="font-size:12px;font-weight:600;margin-bottom:4px">或直接粘贴笔记文本：</div><textarea id="impPasteArea" rows="4" style="width:100%;padding:8px;border-radius:8px;border:1px solid var(--border);background:var(--bg);font-size:12px" placeholder="例如：\n2026-12-08\n- 完成架构设计\n- 压测模型吞吐"></textarea><button class="btn btn-sm" style="margin-top:6px" data-act="parse-paste">解析粘贴文本</button></div>';
   }else if(impState.step === 2){
     var dupCnt = impState.records.filter(function(r){ return r.dup; }).length;
-    h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-size:12.5px">识别 <b>' + impState.records.length + '</b> 条（其中 <b>' + dupCnt + '</b> 条重复已默认取消勾选）</span><div class="segmented"><button class="' + (impState.mode==='task'?'active':'') + '" data-act="imp-mode" data-mode="task">转任务</button><button class="' + (impState.mode==='sched'?'active':'') + '" data-act="imp-mode" data-mode="sched">转日程</button><button class="' + (impState.mode==='note'?'active':'') + '" data-act="imp-mode" data-mode="note">存笔记</button></div></div>';
+    var originals = impState.records.some(function(r){return r.original;});
+    h += '<div class="hstack" style="justify-content:space-between;margin-bottom:10px"><span>识别 <b>' + impState.records.length + '</b> 条（' + dupCnt + ' 条重复已取消勾选）</span>';
+    h += originals ? '<span class="badge">存为笔记</span>' : '<div class="segmented"><button class="' + (impState.mode==='task'?'active':'') + '" data-act="imp-mode" data-mode="task">转任务</button><button class="' + (impState.mode==='sched'?'active':'') + '" data-act="imp-mode" data-mode="sched">转日程</button><button class="' + (impState.mode==='note'?'active':'') + '" data-act="imp-mode" data-mode="note">存笔记</button></div>';
+    h += '</div>';
+    if(impState.summary) h += '<p class="storage-detail" role="status">' + esc(impState.summary) + '</p>';
     h += '<div style="max-height:260px;overflow-y:auto;border:1px solid var(--border-2);border-radius:8px;padding:6px;margin-bottom:10px">';
     impState.records.forEach(function(r, idx){
-      h += '<div style="display:flex;align-items:center;gap:8px;padding:5px 4px;border-bottom:1px solid var(--border-2);font-size:12px"><input type="checkbox" ' + (r.keep?'checked':'') + ' data-act="imp-toggle" data-v="' + idx + '" /><span style="color:var(--indigo-fg);flex-shrink:0">' + esc(r.date) + '</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + esc(r.title) + '</span>' + (r.dup?'<span class="tag tag-q3">重复</span>':'') + '</div>';
+      h += '<label class="hstack" style="padding:5px 4px;border-bottom:1px solid var(--border-2);font-size:12px"><input type="checkbox" ' + (r.keep?'checked':'') + ' data-act="imp-toggle" data-v="' + idx + '" /><span style="color:var(--indigo-fg)">' + esc(r.date) + '</span><span style="flex:1;min-width:0;overflow-wrap:anywhere">' + esc(r.title) + (r.original ? '<br><small class="storage-detail">' + esc(r.original.path) + '</small>' : '') + '</span>' + (r.dup?'<span class="tag tag-q3">重复</span>':'') + '</label>';
     });
     h += '</div><div class="hstack" style="justify-content:flex-end"><button class="btn btn-sm" data-act="imp-cancel">返回</button><button class="btn btn-pri btn-sm" data-act="imp-confirm">确认导入</button></div>';
   }else{
-    h += '<div class="empty"><div>导入完成！</div><div class="sub">已写入勾选的记录</div><button class="btn btn-pri btn-sm" style="margin-top:12px" data-act="imp-reset">继续导入</button></div>';
+    h += '<div class="empty"><div>已载入 ' + impState.imported + ' 条记录</div><div class="sub" id="impResult" role="status">' + esc(impState.summary) + '</div><div class="hstack" style="justify-content:center;margin-top:12px">' + (impState.mode==='note' ? '<button class="btn btn-pri btn-sm" data-act="goto" data-view="inbox">查看工作笔记</button>' : '') + '<button class="btn btn-sm" data-act="imp-reset">继续导入</button></div></div>';
   }
   h += '</div></div></div>';
   $('#migrateRoot').innerHTML = h;
@@ -2056,7 +2098,7 @@ function zipEntries(bytes){
     if(data+packedSize>start) throw new Error('压缩包中的文件已截断');
     entries.push({
       name:decodeBytes(bytes.subarray(pos+46,pos+46+nameSize),!!(flags&0x800)),
-      flags:flags, method:view.getUint16(pos+10,true), size:view.getUint32(pos+24,true),
+      flags:flags, method:view.getUint16(pos+10,true), size:view.getUint32(pos+24,true), crc:view.getUint32(pos+16,true),
       central:bytes.subarray(pos,next), local:bytes.subarray(offset,data), packed:bytes.subarray(data,data+packedSize)
     });
     pos=next;
@@ -2074,13 +2116,76 @@ async function unzipEntry(entry,limit){
   return raw;
 }
 
-async function parseZipBuffer(ab){
-  var files = zipEntries(new Uint8Array(ab)).filter(function(entry){
-    return /\.(txt|md)$/i.test(entry.name) && !entry.name.startsWith('__MACOSX/');
+function noteFileType(path){
+  return /\.(pdf|mindmap|txt|md|zip)$/i.exec(path)?.[1].toLowerCase() || '';
+}
+function safeNotePath(path){
+  if(typeof path !== 'string' || !path || path.length > 1024) return '';
+  var normalized = path.replace(/\\/g,'/');
+  var parts = normalized.split('/');
+  if(parts.some(function(part){return !part || part==='.' || part==='..' || /[:<>"|?*\x00-\x1f]/.test(part);})) return '';
+  return normalized;
+}
+function validNoteOriginal(value){
+  return plainObject(value) && safeNotePath(value.path) === value.path && ['pdf','mindmap'].includes(noteFileType(value.path)) &&
+    typeof value.data === 'string' && value.data.length <= Math.ceil(MAX_NOTE_FILE/3)*4 && value.data.length % 4 === 0 && /^[a-z0-9+/]+={0,2}$/i.test(value.data) &&
+    Number.isInteger(value.crc) && value.crc >= 0 && value.crc <= 0xffffffff;
+}
+function loadPdfText(){
+  if(globalThis.flowDeskPdfText) return Promise.resolve(globalThis.flowDeskPdfText);
+  if(!pdfTextLoader){
+    pdfTextLoader = new Promise(function(resolve,reject){
+      var script = document.createElement('script');
+      script.src = './vendor/pdf-text.js';
+      script.onload = function(){
+        if(globalThis.flowDeskPdfText) resolve(globalThis.flowDeskPdfText);
+        else reject(new Error('PDF 解析组件未能初始化'));
+      };
+      script.onerror = function(){ script.remove(); reject(new Error('无法加载 PDF 解析组件')); };
+      document.head.appendChild(script);
+    }).catch(function(error){ pdfTextLoader = null; throw error; });
+  }
+  return pdfTextLoader;
+}
+function mindmapText(data){
+  if(!Array.isArray(data?.nodes)) return '';
+  var nodes = data.nodes.filter(function(node){return plainObject(node) && typeof node.topic === 'string';});
+  var ids = new Set(nodes.map(function(node){return node.id;}));
+  var children = new Map(), roots = [];
+  nodes.forEach(function(node){
+    if(node.isroot || !ids.has(node.parentid)) roots.push(node);
+    else {
+      if(!children.has(node.parentid)) children.set(node.parentid,[]);
+      children.get(node.parentid).push(node);
+    }
   });
-  return Promise.all(files.map(async function(entry){
-    return {name:entry.name,text:decodeBytes(await unzipEntry(entry,16*1024*1024),false)};
-  }));
+  var seen = new Set(), lines = [], length = 0;
+  for(var start of roots.concat(nodes)){
+    var stack = [[start,0]];
+    while(stack.length && length < MAX_NOTE_TEXT){
+      var [node,depth] = stack.pop();
+      if(seen.has(node)) continue;
+      seen.add(node);
+      var line = '  '.repeat(Math.min(depth,18)) + (depth ? '- ' : '') + node.topic.trim();
+      lines.push(line.slice(0,MAX_NOTE_TEXT-length));
+      length += line.length + 1;
+      var branches = children.get(node.id) || [];
+      for(var i=branches.length-1;i>=0;i--) stack.push([branches[i],depth+1]);
+    }
+    if(length >= MAX_NOTE_TEXT) break;
+  }
+  return lines.join('\n');
+}
+async function readOriginalNote(path, bytes, kind, date){
+  var content = '';
+  if(kind === 'pdf'){
+    if(!new TextDecoder().decode(bytes.subarray(0,1024)).includes('%PDF-')) throw new Error('PDF 文件头无效');
+    try{ content = await (await loadPdfText())(bytes,MAX_NOTE_TEXT); }catch(_){}
+  }else{
+    content = mindmapText(JSON.parse(decodeBytes(bytes,false)));
+  }
+  return {title:path.split('/').at(-1).replace(/\.[^.]+$/,''),date:date,content:content,
+    original:{path:path,data:reportFileData(bytes),crc:zipCRC(bytes)}};
 }
 
 var RE_DATE = /^(?:(\d{4})\s*[-\/.年]\s*)?(\d{1,2})\s*[-\/.月]\s*(\d{1,2})\s*日?\s*[·,，、]?\s*(?:周[一二三四五六日天]|星期[一二三四五六日天])?\s*$/;
@@ -2115,41 +2220,104 @@ function markImportDuplicates(){
     note:S.notes.map(function(n){return [n.updatedAt,n.title];})
   };
   var keys = new Set(sources[impState.mode].map(function(pair){return JSON.stringify(pair);}));
+  function originalKey(value){return JSON.stringify([value.path,value.crc,value.data.length]);}
+  var files = new Set(S.notes.filter(function(note){return note.original;}).map(function(note){return originalKey(note.original);}));
   impState.records.forEach(function(record){
-    var key = JSON.stringify([record.date,record.title]);
-    record.dup = keys.has(key);
+    var index = record.original ? files : keys;
+    var key = record.original ? originalKey(record.original) : JSON.stringify([record.date,record.title]);
+    record.dup = index.has(key);
     record.keep = !record.dup;
-    keys.add(key);
+    index.add(key);
   });
 }
 
-function handleImportFiles(files){
-  var jobs = [];
-  Array.prototype.slice.call(files).forEach(function(f){
-    if(/\.zip$/i.test(f.name)){
-      jobs.push(f.arrayBuffer().then(parseZipBuffer));
-    }else{
-      jobs.push(f.arrayBuffer().then(function(ab){
-        return [{ name: f.name, text: decodeBytes(new Uint8Array(ab), false) }];
-      }));
+async function handleImportFiles(files){
+  if(impState.busy) return;
+  impState.busy = true;
+  impState.summary = '';
+  if(S.ui.view === 'migrate') renderCurrent();
+  var state = S, records = [], skipped = 0, failed = 0, withoutText = 0, bytesRead = 0, count = 0;
+  var lastError = '';
+  async function read(path, size, date, readBytes){
+    var kind = noteFileType(path);
+    if(!kind || kind==='zip' || !safeNotePath(path) || path.startsWith('__MACOSX/')){ skipped++; return; }
+    if(++count > MAX_IMPORT_FILES || size <= 0 || size > MAX_NOTE_FILE || bytesRead+size > MAX_NOTE_BATCH){
+      failed++; lastError = '请按较小批次选择文件，每份最多 16 MB'; return;
     }
-  });
-  Promise.all(jobs).then(function(groups){
-    var all = [];
-    groups.forEach(function(filesArr){
-      filesArr.forEach(function(item){
-        all = all.concat(parseNoteText(item.name, item.text));
-      });
-    });
-    if(!all.length){ toast('未识别出可导入的记录'); return; }
-    impState.records = all;
+    bytesRead += size;
+    var progress = $('#impProgress');
+    if(progress) progress.textContent = '正在处理第 ' + count + ' 份文件…';
+    try{
+      var bytes = await readBytes();
+      if(kind==='pdf' || kind==='mindmap'){
+        var record = await readOriginalNote(path,bytes,kind,date);
+        records.push(record);
+        if(!record.content) withoutText++;
+      }else{
+        records = records.concat(parseNoteText(path,decodeBytes(bytes,false)));
+      }
+    }catch(error){ failed++; lastError = error.message || '文件无法读取'; }
+  }
+  try{
+    for(var item of Array.from(await files)){
+      if(S !== state) return;
+      var file = item.file || item;
+      var path = safeNotePath(item.path || file.webkitRelativePath || file.name);
+      var date = file.lastModified ? dk(new Date(file.lastModified)) : TODAY_STR;
+      if(noteFileType(path) !== 'zip'){
+        await read(path,file.size,date,async function(){return new Uint8Array(await file.arrayBuffer());});
+        continue;
+      }
+      try{
+        if(file.size > MAX_WORKSPACE_BYTES) throw new Error('ZIP 文件超过 32 MB');
+        for(var entry of zipEntries(new Uint8Array(await file.arrayBuffer()))){
+          if(entry.name.endsWith('/')) continue;
+          var entryPath = safeNotePath(entry.name);
+          await read(entryPath,entry.size,date,async function(){
+            var bytes = await unzipEntry(entry,MAX_NOTE_FILE);
+            if(zipCRC(bytes) !== entry.crc) throw new Error('ZIP 文件校验失败');
+            return bytes;
+          });
+        }
+      }catch(error){ failed++; lastError = error.message || 'ZIP 文件无法读取'; }
+    }
+    if(S !== state) return;
+    var summary = [];
+    if(skipped) summary.push('跳过 ' + skipped + ' 份不受支持的文件');
+    if(failed) summary.push(failed + ' 份文件读取失败：' + lastError);
+    if(withoutText) summary.push(withoutText + ' 份未提取到文字，原件仍可导入');
+    impState.summary = summary.join('。');
+    if(!records.length){ impState.summary = '未发现可导入的笔记。' + impState.summary; return; }
+    impState.records = records;
+    if(records.some(function(record){return record.original;})) impState.mode = 'note';
     markImportDuplicates();
     impState.step = 2;
-    renderCurrent();
-    toast('解析完成：共识别 ' + all.length + ' 条记录');
-  }).catch(function(err){
-    toast(err.message || '解析失败');
-  });
+  }catch(error){
+    impState.summary = error.message || '读取导入文件失败';
+  }finally{
+    impState.busy = false;
+    if(S.ui.view === 'migrate') renderCurrent();
+  }
+}
+
+async function droppedNotes(entries){
+  var files = [];
+  async function walk(entry, prefix, depth){
+    if(depth > 24 || files.length >= MAX_IMPORT_FILES) throw new Error('拖入的目录过大，请按文件夹分批导入');
+    var path = prefix + entry.name;
+    if(entry.isFile){
+      files.push({path:path,file:await new Promise(function(resolve,reject){entry.file(resolve,reject);})});
+    }else if(entry.isDirectory){
+      var reader = entry.createReader();
+      while(true){
+        var items = await new Promise(function(resolve,reject){reader.readEntries(resolve,reject);});
+        if(!items.length) break;
+        for(var item of items) await walk(item,path+'/',depth+1);
+      }
+    }
+  }
+  for(var entry of entries) await walk(entry,'',0);
+  return files;
 }
 
 function bindImportDnD(){
@@ -2159,8 +2327,44 @@ function bindImportDnD(){
   dz.ondragleave = function(){ dz.classList.remove('drag'); };
   dz.ondrop = function(e){
     e.preventDefault(); dz.classList.remove('drag');
-    if(e.dataTransfer && e.dataTransfer.files.length) handleImportFiles(e.dataTransfer.files);
+    if(!e.dataTransfer) return;
+    var entries = Array.from(e.dataTransfer.items).map(function(item){return item.webkitGetAsEntry?.();}).filter(Boolean);
+    handleImportFiles(entries.length ? droppedNotes(entries) : Array.from(e.dataTransfer.files));
   };
+}
+
+async function confirmNoteImport(){
+  var kept = impState.records.filter(function(record){return record.keep;});
+  if(!kept.length){ toast('请勾选要导入的记录'); return; }
+  if(impState.mode === 'note'){
+    var notes = kept.map(function(record){
+      var note = {id:uid('n'),title:record.title,content:record.content ?? ('导入日期：' + record.date),updatedAt:record.date};
+      if(record.original) note.original = record.original;
+      return note;
+    }).reverse().concat(S.notes);
+    if(new Blob([JSON.stringify(Object.assign({},S,{notes:notes}))]).size > MAX_WORKSPACE_BYTES){
+      toast('工作台数据将超过 32 MB。请取消部分勾选或改用另一工作台。');
+      return;
+    }
+    S.notes = notes;
+  }else{
+    kept.forEach(function(r){
+      if(impState.mode === 'task') S.tasks.unshift({ id:uid('t'), title:r.title, desc:'外部笔记导入', projectId:'', priority:'q2', status:'done', due:r.date, doneAt:r.date, pomosEst:1, pomosDone:0, isToday:false, isTop3:false, subtasks:[] });
+      else S.schedules.push({ id:uid('s'), title:r.title, date:r.date, start:'09:00', end:'10:00', type:'deep', repeat:'none', done:true, note:'导入' });
+    });
+  }
+  impState.step = 3;
+  impState.imported = kept.length;
+  impState.records = [];
+  impState.summary = '正在保存…';
+  save();
+  renderCurrent();
+  await Store.flush();
+  if(impState.step !== 3) return;
+  impState.summary = Store.mode === 'browser' ? (Store.cacheError ? '浏览器未能保存，请导出 JSON 备份。' : '已保存到浏览器。') :
+    (Store.pending ? '当前保存位置尚未写入，请检查保存状态或导出 JSON 备份。' : '已保存到当前工作台。');
+  var result = $('#impResult');
+  if(result) result.textContent = impState.summary;
 }
 
 /* 19. 外观（主题色 HSL 派生 & 壁纸压缩） */
@@ -2355,16 +2559,9 @@ async function copyReview(text, message){
 
 function exportData(){
   var blob = new Blob([JSON.stringify(S, null, 2)], {type:'application/json'});
-  if(DESKTOP){ desktopSaveFile(blob,'flowdesk-backup-' + TODAY_STR + '.json'); return; }
-  var url = URL.createObjectURL(blob);
-  var a = document.createElement('a');
-  a.href = url;
-  a.download = 'flowdesk-backup-' + TODAY_STR + '.json';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
-  toast('已请求下载 JSON 备份');
+  if(blob.size > MAX_WORKSPACE_BYTES) blob = new Blob([JSON.stringify(S)], {type:'application/json'});
+  saveDownload(blob,'flowdesk-backup-' + TODAY_STR + '.json');
+  if(!DESKTOP) toast('已请求下载 JSON 备份');
 }
 
 async function useServerStorage(){
@@ -2464,6 +2661,7 @@ function openNoteModal(id){
   var h = '<div class="modal-head"><span>' + (n?'编辑笔记':'新建笔记') + '</span><button data-act="close-modal">×</button></div><div class="modal-body">';
   h += '<div class="fld"><label>标题 *</label><input id="mNoteTitle" value="' + esc(n?n.title:'') + '" /></div>';
   h += '<div class="fld"><label>正文</label><textarea id="mNoteBody" rows="6">' + esc(n?n.content:'') + '</textarea></div>';
+  if(n?.original) h += '<div class="hstack storage-detail"><span>' + esc(n.original.path) + '</span><button class="btn btn-xs" data-act="export-note-original" data-id="' + esc(n.id) + '">保存原件</button></div>';
   h += '</div><div class="modal-foot"><button class="btn" data-act="close-modal">取消</button><button class="btn btn-pri" data-act="save-note" data-id="' + esc(id||'') + '">保存</button></div>';
   openModal(h);
 }
@@ -2814,7 +3012,48 @@ function zipCRC(bytes){
   return (crc^-1)>>>0;
 }
 
-function writeReportZip(entries,replacements){
+function noteZipEntry(path, bytes, date){
+  var filename = new TextEncoder().encode(path);
+  var local = new Uint8Array(30+filename.length), central = new Uint8Array(46+filename.length);
+  var lv = new DataView(local.buffer), cv = new DataView(central.buffer);
+  lv.setUint32(0,0x04034b50,true); cv.setUint32(0,0x02014b50,true);
+  lv.setUint16(4,20,true); cv.setUint16(4,20,true); cv.setUint16(6,20,true);
+  var parts = (isDate(date) && date.slice(0,4)>='1980' && date.slice(0,4)<='2107' ? date : TODAY_STR).split('-').map(Number);
+  var zipDate = ((parts[0]-1980)<<9) | (parts[1]<<5) | parts[2];
+  lv.setUint16(12,zipDate,true); cv.setUint16(14,zipDate,true);
+  lv.setUint16(26,filename.length,true); cv.setUint16(28,filename.length,true);
+  cv.setUint32(16,zipCRC(bytes),true);
+  local.set(filename,30); central.set(filename,46);
+  return {name:path,local:local,central:central,flags:0x800,method:0,size:bytes.length,packed:bytes};
+}
+
+function exportNoteOriginal(id){
+  var original = byId(S.notes,id)?.original;
+  if(!original) return;
+  var type = noteFileType(original.path)==='pdf' ? 'application/pdf' : 'application/octet-stream';
+  saveDownload(new Blob([Uint8Array.from(atob(original.data),function(ch){return ch.charCodeAt(0);})],{type:type}),original.path.split('/').at(-1));
+}
+function exportNoteOriginals(){
+  var notes = S.notes.filter(function(note){return note.original;});
+  if(!notes.length) return;
+  var used = new Set();
+  notes.forEach(function(note){
+    var path = note.original.path;
+    for(var slash=path.lastIndexOf('/');slash>=0;slash=path.lastIndexOf('/',slash-1)) used.add(path.slice(0,slash).normalize('NFC').toLowerCase());
+  });
+  var entries = notes.map(function(note){
+    var original = note.original;
+    var path = original.path, dot = path.lastIndexOf('.'), index = 2;
+    while(used.has(path.normalize('NFC').toLowerCase())) path = original.path.slice(0,dot) + ' (' + index++ + ')' + original.path.slice(dot);
+    used.add(path.normalize('NFC').toLowerCase());
+    var bytes = Uint8Array.from(atob(original.data),function(ch){return ch.charCodeAt(0);});
+    return noteZipEntry(path,bytes,note.updatedAt);
+  });
+  var blob = writeReportZip(entries,new Map(),'application/zip');
+  saveDownload(blob,'flowdesk-note-originals-' + TODAY_STR + '.zip');
+}
+
+function writeReportZip(entries,replacements,type){
   var files = [], directory = [];
   var offset = 0, directorySize = 0;
   entries.forEach(function(entry){
@@ -2845,7 +3084,7 @@ function writeReportZip(entries,replacements){
   ev.setUint32(0,0x06054b50,true);
   ev.setUint16(8,entries.length,true); ev.setUint16(10,entries.length,true);
   ev.setUint32(12,directorySize,true); ev.setUint32(16,offset,true);
-  return new Blob(files.concat(directory,end),{type:DOCX_MIME});
+  return new Blob(files.concat(directory,end),{type:type || DOCX_MIME});
 }
 
 async function openReportDocx(bytes){
@@ -3121,8 +3360,7 @@ async function desktopSaveFile(blob,name){
     if(await desktopInvoke('desktop_export_file',{name:name,contents:contents})) toast('已保存 ' + name);
   }catch(err){ toast(err.message || '无法保存文件'); }
 }
-function downloadReportFile(data,name,type){
-  var blob = new Blob([data],{type:type});
+function saveDownload(blob,name){
   if(DESKTOP){ desktopSaveFile(blob,name); return; }
   var url = URL.createObjectURL(blob);
   var a = document.createElement('a');
@@ -3132,6 +3370,9 @@ function downloadReportFile(data,name,type){
   a.click();
   a.remove();
   setTimeout(function(){URL.revokeObjectURL(url);},1000);
+}
+function downloadReportFile(data,name,type){
+  return saveDownload(new Blob([data],{type:type}),name);
 }
 function downloadReport(){
   if(!reportDraft) return;
@@ -4017,9 +4258,10 @@ document.addEventListener('click', function(e){
       break;
     case 'parse-paste':
       var pa = $('#impPasteArea');
-      if(pa && pa.value.trim()){
+      if(!impState.busy && pa && pa.value.trim()){
         impState.records = parseNoteText('paste.txt', pa.value);
         if(!impState.records.length){ toast('未识别出可导入的记录'); return; }
+        impState.summary = '';
         markImportDuplicates();
         impState.step = 2; renderCurrent();
       }
@@ -4030,22 +4272,11 @@ document.addEventListener('click', function(e){
       if(ir) ir.keep = !ir.keep;
       break;
     case 'imp-cancel':
-    case 'imp-reset': impState.step = 1; impState.records = []; renderCurrent(); break;
-    case 'imp-confirm':
-      var kept = impState.records.filter(function(r){return r.keep;});
-      if(!kept.length){ toast('请勾选要导入的记录'); return; }
-      kept.forEach(function(r){
-        if(impState.mode === 'task'){
-          S.tasks.unshift({ id:uid('t'), title:r.title, desc:'外部笔记导入', projectId:'', priority:'q2', status:'done', due:r.date, doneAt:r.date, pomosEst:1, pomosDone:0, isToday:false, isTop3:false, subtasks:[] });
-        }else if(impState.mode === 'sched'){
-          S.schedules.push({ id:uid('s'), title:r.title, date:r.date, start:'09:00', end:'10:00', type:'deep', repeat:'none', done:true, note:'导入' });
-        }else{
-          S.notes.unshift({ id:uid('n'), title:r.title, content:'导入日期：' + r.date, updatedAt:r.date });
-        }
-      });
-      impState.step = 3; save(); renderCurrent(); toast('成功导入 ' + kept.length + ' 条');
-      break;
+    case 'imp-reset': impState.step = 1; impState.records = []; impState.summary = ''; renderCurrent(); break;
+    case 'imp-confirm': if(impState.step===2) confirmNoteImport(); break;
     case 'export': exportData(); break;
+    case 'export-note-original': exportNoteOriginal(el.dataset.id); break;
+    case 'export-note-originals': exportNoteOriginals(); break;
     case 'folder-select': selectFolder(); break;
     case 'folder-default': if(DESKTOP) selectFolder(true); break;
     case 'folder-load':
@@ -4105,10 +4336,11 @@ document.addEventListener('change', function(e){
     uploadReportTemplate(reportFile);
   }
   else if(el.id === 'wpFileInput' && el.files && el.files[0]){ compressImage(el.files[0]); }
-  else if(el.id === 'impFileInput' && el.files && el.files.length){ handleImportFiles(el.files); }
+  else if((el.id === 'impFileInput' || el.id === 'impFolderInput') && el.files && el.files.length){ handleImportFiles(Array.from(el.files)); }
   else if(el.id === 'jsonImportFile' && el.files && el.files[0]){
     var file = el.files[0];
     el.value = '';
+    if(file.size > MAX_WORKSPACE_BYTES){ toast('JSON 备份超过 32 MB'); return; }
     file.text().then(function(raw){
       storagePrompt = {state: normalizeState(JSON.parse(raw))};
       confirmData('恢复 JSON 备份', '即将用「' + file.name + '」替换当前工作台数据。', 'restore-json', '恢复备份');

@@ -1,8 +1,8 @@
-FlowDesk 个人工作台 v2.7.1
+FlowDesk 个人工作台 v2.7.2
 ==========================
 
 【Windows 桌面版（64 位）】
-1. 双击 FlowDesk-v2.7.1-x64-setup.exe。可在安装完成时打开 FlowDesk，之后从开始菜单启动应用。
+1. 双击 FlowDesk-v2.7.2-x64-setup.exe。可在安装完成时打开 FlowDesk，之后从开始菜单启动应用。
 2. 初次启动创建空白工作台。数据默认写到 %LOCALAPPDATA%\io.flowdesk.workbench\workspace 下的 flowdesk-data.json。
 3. 打开「设置与数据 → 数据保存位置 → 选择保存目录」，在 Windows 对话框中选择其他可写目录。选中已有工作台数据的目录时，应用会先询问是否读取。
 4. 原浏览器版本可导出 JSON，在桌面端的「设置与数据 → 导入 JSON 恢复」迁移。报告和备份可通过 Windows 保存对话框选择去向。
@@ -26,7 +26,12 @@ FlowDesk 个人工作台 v2.7.1
 
 也可继续使用浏览器存储，通过「导出 JSON 备份」和「导入 JSON 恢复」迁移。
 搬电脑、改变 HTML 的存放路径或清理浏览器数据前，请先导出备份，或确认目录数据已保存。
-有道云笔记可用 TXT、Markdown、ZIP 或粘贴文本导入，先预览、选择目标和记录。
+
+【导入与导出有道云笔记】
+1. 在「设置与数据 → 有道云笔记导入与导出」选择有道导出文件夹，也可选择 ZIP、PDF、MINDMAP、TXT 或 Markdown。桌面版和 Web 版均在本机解析文件。
+2. PDF 和 MINDMAP 各生成一条笔记。预览确认后，可在「收集箱与笔记」查看并编辑提取的文字。相同路径、内容相同的原件再次导入时默认取消勾选。
+3. 笔记的「保存原件」可另存单份文件。「导出原件 ZIP」按目录层级打包全部原件。「导出 JSON 备份」同时保存笔记正文、原件和工作台其他数据，可在两种端之间恢复。
+4. 扫描版或无法提取文字的 PDF 会保留原件。使用离线 Web 版时，请将 flowdesk.html 和 vendor 文件夹放在一起。使用 PocketBase 模式时，重启服务以应用新的容量迁移。
 
 【可选 PocketBase 本机服务】
 Windows 双击 flowdesk-server\启动.bat，macOS 或 Linux 使用对应的 PocketBase 二进制和「./启动.sh」。

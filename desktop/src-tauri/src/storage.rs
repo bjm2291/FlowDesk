@@ -241,12 +241,11 @@ pub async fn desktop_write_workspace(
 
 #[tauri::command]
 pub async fn desktop_export_file(app: AppHandle, name: String, contents: String) -> Result<bool, String> {
-    let extension = Path::new(&name).extension().and_then(|value| value.to_str()).unwrap_or("");
-    if name.is_empty() || name.len() > 250 || name.contains(['/', '\\', ':', '\0']) ||
-        !["json", "md", "txt", "docx"].contains(&extension) || contents.len() > (MAX_WORKSPACE * 2) as usize {
+    let extension = Path::new(&name).extension().and_then(|value| value.to_str()).unwrap_or("").to_ascii_lowercase();
+    if name.is_empty() || name.encode_utf16().count() > 255 || name.contains(['/', '\\', ':', '\0']) ||
+        !["json", "md", "txt", "docx", "pdf", "mindmap", "zip"].contains(&extension.as_str()) || contents.len() > (MAX_WORKSPACE * 2) as usize {
         return Err("导出文件超出支持范围".to_owned());
     }
-    let extension = extension.to_owned();
     tauri::async_runtime::spawn_blocking(move || {
         let bytes = STANDARD.decode(contents).map_err(|_| "无法读取待导出的文件".to_owned())?;
         if bytes.len() as u64 > MAX_WORKSPACE {
