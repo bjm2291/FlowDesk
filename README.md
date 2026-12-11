@@ -23,6 +23,20 @@ FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟�
 
 浏览器提示需要授权时，可回到「数据保存位置」点击「重新授权／重试」。详见[使用说明](使用说明.txt)和[设计文档](个人工作平台.md)。
 
+## 演示截图
+
+### 工作台首页
+
+![浅色工作台首页，显示月历、日程时间轴、番茄钟和今日任务](docs/screenshots/dashboard.png)
+
+### 整站换肤
+
+![深色青绿主题应用到侧边栏、顶栏和工作区，右上角显示外观设置](docs/screenshots/dark-theme.png)
+
+### 报告中心
+
+![用虚构任务和日程生成的周报预览，左侧显示周期和模板选项](docs/screenshots/reports.png)
+
 ## 可选 PocketBase 本机服务
 
 从 [PocketBase Releases](https://github.com/pocketbase/pocketbase/releases) 下载适合当前系统的可执行文件，放入 `flowdesk-server`。Windows 使用 `启动.bat`，macOS 和 Linux 使用 `启动.sh`。默认访问 `http://127.0.0.1:8090`。
