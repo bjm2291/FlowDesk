@@ -10,7 +10,7 @@ routerAdd("POST", "/api/flowdesk/ai/chat", (e) => {
   }
   e.response.header().set("Cache-Control", "no-store");
 
-  const input = new DynamicModel({ endpoint: "", apiKey: "", model: "", system: "", prompt: "", maxTokens: 0 });
+  const input = new DynamicModel({ endpoint: "", apiKey: "", allowHttpKey: false, model: "", system: "", prompt: "", maxTokens: 0 });
   try {
     e.bindBody(input);
   } catch (_) {
@@ -18,19 +18,19 @@ routerAdd("POST", "/api/flowdesk/ai/chat", (e) => {
   }
   const target = /^(https?):\/\/(\[[0-9a-f:.]+\]|[a-z0-9.-]+)(?::\d{1,5})?(\/[^\s?#\\]*)$/i.exec(input.endpoint);
   if (!target || input.endpoint.length > 2048 || !target[3].endsWith("/chat/completions") ||
-      (input.apiKey && target[1].toLowerCase() === "http" && !loopback.test(target[2])) ||
       !/^[\x21-\x7e]{0,2048}$/.test(input.apiKey) || !input.model.trim() || input.model.length > 200 ||
       !input.prompt.trim() || input.prompt.length > 26000 || input.system.length > 2400 ||
-      ![1024, 2048].includes(input.maxTokens)) {
+      ![128, 1024, 2048].includes(input.maxTokens)) {
     return e.json(400, { code: "invalid_request" });
+  }
+  if (input.apiKey && target[1].toLowerCase() === "http" && !loopback.test(target[2]) && input.allowHttpKey !== true) {
+    return e.json(400, { code: "http_key_confirmation_required" });
   }
   const headers = { "Content-Type": "application/json", Accept: "application/json" };
   if (input.apiKey) headers.Authorization = "Bearer " + input.apiKey;
-  const completion = {
-    model: input.model,
-    messages: [{ role: "system", content: input.system }, { role: "user", content: input.prompt }],
-    stream: false
-  };
+  const messages = [{ role: "user", content: input.prompt }];
+  if (input.system) messages.unshift({ role: "system", content: input.system });
+  const completion = { model: input.model, messages, stream: false };
   const limitField = target[2].toLowerCase() === "api.openai.com" ? "max_completion_tokens" : "max_tokens";
   completion[limitField] = input.maxTokens;
   try {

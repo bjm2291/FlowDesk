@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FlowDesk · 个人工作台 v2.7.2</title>
+<title>FlowDesk · 个人工作台 v2.7.3</title>
 <style>
 :root{
   --bg:#f5f6f9; --bg-soft:#eceef3;
@@ -398,7 +398,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="sb-logo">F</div>
         <div style="min-width:0">
           <div class="sb-title">FlowDesk</div>
-          <div class="sb-sub">个人工作台 v2.7.2</div>
+          <div class="sb-sub">个人工作台 v2.7.3</div>
         </div>
       </div>
       <button class="btn btn-xs" data-act="toggle-sidebar" title="收起左侧栏 (⌘B)" aria-label="收起左侧栏">«</button>
@@ -563,7 +563,7 @@ var POMO_BREAK = 5 * 60;
 var TL_START = 8;
 var TL_END = 21;
 var TL_H = 42;
-var APP_VERSION = '2.7.2';
+var APP_VERSION = '2.7.3';
 var DESKTOP = document.documentElement.dataset.desktop === 'tauri' && !!window.__TAURI__?.core?.invoke;
 var STORE_KEY = 'flowdesk.v1';
 function desktopInvoke(command,args){
@@ -3399,7 +3399,7 @@ var AI_TASKS = {
   material:['整理为报告素材','整理可用于报告的工作事项、已确认结果、待跟进事项及相应依据。']
 };
 var AI = {
-  config:loadAiConfig(),apiKey:'',keyEndpoint:'',active:null,
+  config:loadAiConfig(),apiKey:'',keyEndpoint:'',httpKeyEndpoint:'',active:null,
   document:'',fileName:'',fileRequest:0,task:'summary',result:'',documentStatus:'',
   material:null,reportEdit:null
 };
@@ -3416,15 +3416,18 @@ function aiEndpoint(value){
   var url;
   try{ url = new URL(value.trim()); }catch(_){ throw new Error('请输入完整的 HTTP 或 HTTPS API 地址'); }
   if(!['http:','https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.href.length > 2000){
-    throw new Error('请填写 HTTP 或 HTTPS 基础地址，API Key 使用单独的输入框');
+    throw new Error('请填写 HTTP 或 HTTPS API 地址，API Key 使用单独的输入框');
   }
-  var path = url.pathname.replace(/\/+$/,'');
+  var path = url.pathname.replace(/\/+$/,'') || '/v1';
   if(!path.endsWith('/chat/completions')) path += '/chat/completions';
   url.pathname = path;
   return url.href;
 }
 function aiLoopback(host){
   return ['127.0.0.1','localhost','[::1]'].includes(host.toLowerCase());
+}
+function aiRemoteHttp(url){
+  return url.protocol === 'http:' && !aiLoopback(url.hostname);
 }
 function aiHasRelay(){
   return !DESKTOP && location.protocol !== 'file:' && aiLoopback(location.hostname) && document.documentElement.dataset.server === 'pocketbase';
@@ -3436,14 +3439,26 @@ function aiConnectionLabel(){
 function openAiConfig(){
   var currentKey = !!(AI.apiKey && AI.keyEndpoint === AI.config.endpoint);
   openModal('<div class="modal-head"><span>大模型配置</span><button data-act="close-modal" aria-label="关闭">×</button></div>' +
-    '<div class="modal-body"><div class="fld"><label for="aiEndpoint">API 基础地址</label><input id="aiEndpoint" type="url" maxlength="2000" autocomplete="off" spellcheck="false" value="' + esc(AI.config.endpoint.replace(/\/chat\/completions$/,'')) + '"></div>' +
-    '<p class="storage-detail">Ollama 可用 http://127.0.0.1:11434/v1，LM Studio 可用 http://127.0.0.1:1234/v1。云端服务填写供应商给出的 HTTPS 基础地址。</p>' +
+    '<div class="modal-body"><div class="fld"><label for="aiEndpoint">API 地址</label><input id="aiEndpoint" type="url" maxlength="2000" autocomplete="off" spellcheck="false" value="' + esc(AI.config.endpoint) + '"></div>' +
+    '<p class="storage-detail">可填写到 /v1 或完整的 /v1/chat/completions。云端服务请使用供应商提供的 HTTPS 地址。</p>' +
     '<div class="fld"><label for="aiModel">模型 ID</label><input id="aiModel" maxlength="200" autocomplete="off" spellcheck="false" value="' + esc(AI.config.model) + '" placeholder="填写服务端提供的模型 ID"></div>' +
     '<div class="fld"><label for="aiKey">API Key</label><input id="aiKey" type="password" maxlength="2048" autocomplete="off" placeholder="' + (currentKey?'本页已有 Key，可留空沿用':'本地无认证时可留空') + '"></div>' +
+    '<div id="aiHttpOptions" hidden><label class="hstack"><input id="aiHttpConsent" type="checkbox" aria-describedby="aiHttpHint">允许向此地址通过 HTTP 发送 API Key</label><p id="aiHttpHint" class="storage-detail">HTTP 会明文传输 Key 和发送给模型的内容。只用于你信任的自建服务。勾选仅对当前会话与此地址有效。</p></div>' +
     '<p class="storage-detail">API Key 只在当前页面有效。' + (DESKTOP?'请求由桌面程序发送。':(aiHasRelay()?'请求经本机 PocketBase 转发。':'此页面直接调用模型。遇到跨域限制时，可从本机 PocketBase 入口打开。')) + '</p>' +
     '<div class="hstack"><button class="btn btn-sm" data-act="ai-test">测试连接</button><button class="btn btn-sm" data-act="ai-config-clear">清除当前 Key</button></div>' +
     '<p id="aiConfigStatus" class="storage-detail" role="status"></p></div>' +
     '<div class="modal-foot"><button class="btn" data-act="close-modal">关闭</button><button class="btn btn-pri" data-act="ai-config-save">保存设置</button></div>');
+  updateAiHttpOptions();
+}
+function updateAiHttpOptions(){
+  var endpoint = '';
+  try{ endpoint = aiEndpoint($('#aiEndpoint').value); }catch(_){}
+  var checkbox = $('#aiHttpConsent');
+  $('#aiHttpOptions').hidden = !endpoint || !aiRemoteHttp(new URL(endpoint));
+  if(checkbox.dataset.endpoint !== endpoint){
+    checkbox.dataset.endpoint = endpoint;
+    checkbox.checked = !!endpoint && AI.httpKeyEndpoint === endpoint;
+  }
 }
 function readAiForm(){
   var endpoint = aiEndpoint($('#aiEndpoint').value);
@@ -3451,9 +3466,11 @@ function readAiForm(){
   var apiKey = $('#aiKey').value.trim() || (AI.keyEndpoint === endpoint ? AI.apiKey : '');
   if(!model) throw new Error('请填写模型 ID');
   if(!/^[\x21-\x7e]{0,2048}$/.test(apiKey)) throw new Error('API Key 不能包含空格或换行');
-  var url = new URL(endpoint);
-  if(apiKey && url.protocol !== 'https:' && !aiLoopback(url.hostname)) throw new Error('携带 API Key 的非本机接口须使用 HTTPS');
-  return {endpoint:endpoint,model:model,apiKey:apiKey};
+  var checkbox = $('#aiHttpConsent');
+  var remoteHttp = aiRemoteHttp(new URL(endpoint));
+  var allowHttpKey = remoteHttp && checkbox.checked && checkbox.dataset.endpoint === endpoint;
+  if(apiKey && remoteHttp && !allowHttpKey) throw new Error(aiRequestError(400,'http_key_confirmation_required'));
+  return {endpoint:endpoint,model:model,apiKey:apiKey,allowHttpKey:allowHttpKey};
 }
 function saveAiConfig(){
   try{
@@ -3462,6 +3479,7 @@ function saveAiConfig(){
     AI.config = prefs;
     AI.apiKey = choice.apiKey;
     AI.keyEndpoint = choice.apiKey ? choice.endpoint : '';
+    AI.httpKeyEndpoint = choice.apiKey && choice.allowHttpKey ? choice.endpoint : '';
     try{ localStorage.setItem(AI_PREF_KEY,JSON.stringify(prefs)); }
     catch(_){ toast('当前浏览器无法记住设置，本页仍可使用'); }
     closeModal();
@@ -3481,6 +3499,7 @@ function stopAiRequest(){
   AI.active.controller.abort();
 }
 function aiRequestError(status,code){
+  if(code === 'http_key_confirmation_required') return '请使用 HTTPS，或勾选「允许向此地址通过 HTTP 发送 API Key」后重试。';
   if(code === 'local_only') return '请从本机的 PocketBase 地址打开工作台再调用模型。';
   if(code === 'upstream_unreachable') return '无法联系模型服务。请检查服务、地址和网络。';
   if(code === 'upstream_timeout') return '等待模型响应超时。';
@@ -3491,39 +3510,46 @@ function aiRequestError(status,code){
   if(status === 404) return '找不到模型接口或模型。请核对 API 地址和模型 ID。';
   if(status === 429) return '请求频率或额度达到模型服务的限制。';
   if(status === 402) return '模型服务提示余额或额度不足。';
+  if(status === 400 || status === 422) return '模型服务不接受这次请求（HTTP ' + status + '）。请核对模型 ID 和 Chat Completions 接口。';
   return '模型服务返回 HTTP ' + status + '。请检查模型和接口配置。';
 }
 function savedAiConnection(){
   return {endpoint:AI.config.endpoint,model:AI.config.model,
-    apiKey:AI.keyEndpoint===AI.config.endpoint ? AI.apiKey : ''};
+    apiKey:AI.keyEndpoint===AI.config.endpoint ? AI.apiKey : '',allowHttpKey:AI.httpKeyEndpoint===AI.config.endpoint};
 }
 async function requestAi(job,choice,system,prompt,maxTokens){
   var useRelay = aiHasRelay();
-  var body;
-  var headers = {'Content-Type':'application/json',Accept:'application/json'};
-  if(useRelay){
-    headers['X-FlowDesk-Client'] = 'workbench';
-    body = {endpoint:choice.endpoint,apiKey:choice.apiKey,model:choice.model,system:system,prompt:prompt,maxTokens:maxTokens};
-  }else{
-    if(choice.apiKey) headers.Authorization = 'Bearer ' + choice.apiKey;
-    body = {model:choice.model,messages:[{role:'system',content:system},{role:'user',content:prompt}],stream:false};
-    body[new URL(choice.endpoint).hostname.toLowerCase() === 'api.openai.com' ? 'max_completion_tokens' : 'max_tokens'] = maxTokens;
-  }
   var timer = setTimeout(function(){job.controller.abort();},120000);
   try{
+    var endpoint = new URL(choice.endpoint);
+    if(choice.apiKey && aiRemoteHttp(endpoint) && !choice.allowHttpKey) throw new Error(aiRequestError(400,'http_key_confirmation_required'));
+    if(!DESKTOP && !useRelay && location.protocol === 'https:' && aiRemoteHttp(endpoint)){
+      throw new Error('HTTPS 网页无法直连这个 HTTP 模型。请改用模型的 HTTPS 地址，或通过桌面版、本机 PocketBase 版连接。');
+    }
+    var request = {endpoint:choice.endpoint,apiKey:choice.apiKey,allowHttpKey:choice.allowHttpKey,model:choice.model,system:system,prompt:prompt,maxTokens:maxTokens};
     if(DESKTOP){
       var id = uid('model');
       var cancel = function(){ desktopInvoke('desktop_cancel_model',{id:id}).catch(function(){}); };
       job.controller.signal.addEventListener('abort',cancel,{once:true});
       try{
-        var result = await desktopInvoke('desktop_model_chat',{request:{
-          id:id,endpoint:choice.endpoint,apiKey:choice.apiKey,model:choice.model,system:system,prompt:prompt,maxTokens:maxTokens
-        }});
+        var result = await desktopInvoke('desktop_model_chat',{request:Object.assign(request,{id:id})});
         if(!result.text) throw new Error(aiRequestError(result.upstreamStatus || 502,result.code));
         return result.text.trim();
       }finally{
         job.controller.signal.removeEventListener('abort',cancel);
       }
+    }
+    var body;
+    var headers = {'Content-Type':'application/json',Accept:'application/json'};
+    if(useRelay){
+      headers['X-FlowDesk-Client'] = 'workbench';
+      body = request;
+    }else{
+      if(choice.apiKey) headers.Authorization = 'Bearer ' + choice.apiKey;
+      var messages = [{role:'user',content:prompt}];
+      if(system) messages.unshift({role:'system',content:system});
+      body = {model:choice.model,messages:messages,stream:false};
+      body[endpoint.hostname === 'api.openai.com' ? 'max_completion_tokens' : 'max_tokens'] = maxTokens;
     }
     var response;
     try{
@@ -3534,7 +3560,7 @@ async function requestAi(job,choice,system,prompt,maxTokens){
     }catch(err){
       if(job.controller.signal.aborted) throw err;
       throw new Error(useRelay ? '无法连接本机模型转发。请从更新后的启动脚本启动 PocketBase。' :
-        '无法直连模型服务。请检查地址和网络；若服务限制浏览器跨域，请用本机 PocketBase 入口。');
+        '浏览器无法直连模型服务。请检查地址、网络和跨域配置（CORS），或用桌面版、本机 PocketBase 版连接。');
     }
     if(useRelay && response.status === 404) throw new Error('本机模型转发尚未加载。请用更新后的启动脚本重启 PocketBase。');
     var data = await response.json().catch(function(){ return null; });
@@ -3560,7 +3586,7 @@ async function testAiConfig(){
   button.disabled = true;
   status.textContent = '正在发送一条简短测试消息…';
   try{
-    await requestAi(job,choice,'请简短回答。','连接测试，请回复 OK。',1024);
+    await requestAi(job,choice,'','连接测试，请回复 OK。',128);
     if(status.isConnected) status.textContent = '连接成功，模型已返回文本。';
   }catch(err){
     if(status.isConnected) status.textContent = err.message;
@@ -4188,7 +4214,8 @@ document.addEventListener('click', function(e){
     case 'ai-config': openAiConfig(); break;
     case 'ai-config-save': saveAiConfig(); break;
     case 'ai-config-clear':
-      AI.apiKey = ''; AI.keyEndpoint = ''; $('#aiKey').value = ''; $('#aiKey').placeholder = '本地无认证时可留空';
+      AI.apiKey = ''; AI.keyEndpoint = ''; AI.httpKeyEndpoint = ''; $('#aiHttpConsent').checked = false;
+      $('#aiKey').value = ''; $('#aiKey').placeholder = '本地无认证时可留空';
       $('#aiConfigStatus').textContent = '已清除当前页面的 API Key。'; break;
     case 'ai-test': testAiConfig(); break;
     case 'ai-stop': stopAiRequest(); break;
@@ -4351,6 +4378,7 @@ document.addEventListener('change', function(e){
 document.addEventListener('input', function(e){
   if(!S || Store.busy) return;
   if(e.target.id === 'globalSearch'){ renderSearch(); }
+  else if(e.target.id === 'aiEndpoint'){ updateAiHttpOptions(); }
   else if(e.target.id === 'aiDocument'){ AI.document = e.target.value; $('#aiDocCount').textContent = AI.document.length + ' / ' + AI_DOCUMENT_LIMIT + ' 字符'; }
   else if(e.target.id === 'aiResult'){ AI.result = e.target.value; }
   else if(e.target.id === 'reportPreview' && reportDraft?.format !== 'docx' && reportDraft){ reportDraft.text = e.target.value; }

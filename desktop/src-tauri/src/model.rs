@@ -29,6 +29,8 @@ pub struct ModelRequest {
     id: String,
     endpoint: String,
     api_key: String,
+    #[serde(default)]
+    allow_http_key: bool,
     model: String,
     system: String,
     prompt: String,
@@ -49,10 +51,9 @@ impl ModelResponse {
     }
 }
 
-fn validated_endpoint(request: &ModelRequest) -> Option<Url> {
-    let url = Url::parse(&request.endpoint).ok()?;
-    let host = url.host_str()?;
-    let using_tls = url.scheme() == "https";
+fn validated_endpoint(request: &ModelRequest) -> Result<Url, &'static str> {
+    let url = Url::parse(&request.endpoint).map_err(|_| "invalid_request")?;
+    let host = url.host_str().ok_or("invalid_request")?;
     let loopback = matches!(host, "localhost" | "127.0.0.1" | "[::1]");
     if request.endpoint.len() > 2048
         || !matches!(url.scheme(), "http" | "https")
@@ -61,7 +62,6 @@ fn validated_endpoint(request: &ModelRequest) -> Option<Url> {
         || url.query().is_some()
         || url.fragment().is_some()
         || !url.path().ends_with("/chat/completions")
-        || (!request.api_key.is_empty() && !using_tls && !loopback)
         || request.api_key.len() > 2048
         || !request.api_key.bytes().all(|byte| (0x21..=0x7e).contains(&byte))
         || request.model.trim().is_empty()
@@ -69,20 +69,25 @@ fn validated_endpoint(request: &ModelRequest) -> Option<Url> {
         || request.system.len() > 9600
         || request.prompt.trim().is_empty()
         || request.prompt.len() > 104_000
-        || ![1024, 2048].contains(&request.max_tokens)
+        || ![128, 1024, 2048].contains(&request.max_tokens)
     {
-        return None;
+        return Err("invalid_request");
     }
-    Some(url)
+    if !request.api_key.is_empty() && url.scheme() == "http" && !loopback && !request.allow_http_key {
+        return Err("http_key_confirmation_required");
+    }
+    Ok(url)
 }
 
 async fn send_model(client: &Client, url: Url, request: &ModelRequest) -> ModelResponse {
+    let mut messages = Vec::with_capacity(2);
+    if !request.system.is_empty() {
+        messages.push(json!({"role": "system", "content": request.system}));
+    }
+    messages.push(json!({"role": "user", "content": request.prompt}));
     let mut body = json!({
         "model": request.model,
-        "messages": [
-            {"role": "system", "content": request.system},
-            {"role": "user", "content": request.prompt}
-        ],
+        "messages": messages,
         "stream": false
     });
     let limit_field = if url.host_str() == Some("api.openai.com") {
@@ -129,8 +134,9 @@ async fn send_model(client: &Client, url: Url, request: &ModelRequest) -> ModelR
 
 #[tauri::command]
 pub async fn desktop_model_chat(state: State<'_, DesktopModel>, request: ModelRequest) -> Result<ModelResponse, String> {
-    let Some(url) = validated_endpoint(&request) else {
-        return Ok(ModelResponse::failure("invalid_request", None));
+    let url = match validated_endpoint(&request) {
+        Ok(url) => url,
+        Err(code) => return Ok(ModelResponse::failure(code, None)),
     };
     if request.id.len() > 80 || request.id.is_empty() {
         return Ok(ModelResponse::failure("invalid_request", None));
