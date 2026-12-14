@@ -1,12 +1,12 @@
 # FlowDesk 个人工作台
 
-**[下载 FlowDesk v2.7.2（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.2/FlowDesk-v2.7.2-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.7.2（本地 Web 版 ZIP）](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.2.zip)**
+**[下载 FlowDesk v2.7.7（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.7/FlowDesk-v2.7.7-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.7.7（本地 Web 版 ZIP）](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.7.zip)**
 
-FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。v2.7.2 提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
+FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。v2.7.7 提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
 
 ## 安装 Windows 桌面版
 
-1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.2-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.2/FlowDesk-v2.7.2-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
+1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.7-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.7/FlowDesk-v2.7.7-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
 2. 安装完成时打开 FlowDesk，之后可从开始菜单启动。工作台会在独立窗口打开，无需打开浏览器或启动 PocketBase。
 3. 首次启动是空白工作台。如果电脑缺少 WebView2，安装器会引导联网安装该运行时。工作台的本地功能可离线使用，模型功能需要能访问配置的模型服务。
 
@@ -22,7 +22,7 @@ FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟�
 
 ## 打开本地 Web 版
 
-1. 下载 [v2.7.2 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.2.zip)，把整个压缩包解压到一个文件夹。
+1. 下载 [v2.7.7 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.7.zip)，把整个压缩包解压到一个文件夹。
 2. 用 Edge 或 Chrome 打开解压后的 `flowdesk.html`，并将 `vendor` 文件夹留在网页旁边。PDF 文字提取所需的组件已随 ZIP 提供，可以离线运行。
 
 GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道文件夹请使用桌面版或本地 Web 版。[旧版 v2.6.0 浏览器离线 ZIP](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)
@@ -49,11 +49,18 @@ GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道�
 
 ## 连接自建模型
 
-以下说明适用于 main 分支的 v2.7.3。Web 版可下载 [main 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/heads/main.zip) 后完整解压。Windows 桌面版可按[构建说明](个人工作平台.md#桌面版构建)从源码打包。
+可在 Windows 桌面版和本地 Web 版配置自建模型。开发者可按[构建说明](个人工作平台.md#桌面版构建)从源码打包。
 
 1. 打开「设置与数据 → 大模型 → 模型配置」，输入完整的 /v1/chat/completions 地址或 /v1 基础地址，再填服务端提供的模型 ID 和 API Key。
 2. 自建的非回环 HTTP 接口需要鉴权时，勾选「允许向此地址通过 HTTP 发送 API Key」。这个选项只对本次会话和当前地址生效。HTTP 会明文传输 Key 和请求内容。
 3. 点击「测试连接」，成功后点击「保存设置」。浏览器直连需要服务端允许跨域。若浏览器拦截了 HTTP 或跨域请求，可用桌面版，或用本仓库的启动脚本启动本机 PocketBase 后，从本机页面连接。填写模型实际处理请求的最终 API 地址。
+
+## 宠物助手与当天任务
+
+- 右击宠物打开菜单。选择猫咪、小狐狸、小兔子或熊猫，分别体验日常整理、优先级梳理、任务拆解和节奏规划的回复风格。四种助手使用同一套已配置的模型。
+- 在菜单中查看今日任务、开始或暂停专注、开关启动提示、锁定或重置位置。隐藏宠物后，可在「设置与数据 → 宠物菜单」恢复。对话内的快捷提示先填入输入框，点击「发送」才会请求模型。
+- 在首页月历、周卡片或时间轴上双击日期，打开当天任务。可以新增、编辑或勾选完成。新建时自动填入该日期，保存后返回当天任务列表。单击日期也可切换日期，再点「当天任务」。
+- 「月历速览」和「本周节奏」可分别折叠或隐藏，剩余卡片自动重排。「首页卡片」菜单会在选定状态后收起。
 
 ## 演示截图
 
@@ -73,4 +80,4 @@ GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道�
 
 从 [PocketBase Releases](https://github.com/pocketbase/pocketbase/releases) 下载适合当前系统的可执行文件，放入 `flowdesk-server`。Windows 使用 `启动.bat`，macOS 和 Linux 使用 `启动.sh`。默认访问 `http://127.0.0.1:8090`。
 
-仓库包含源码、数据库结构迁移和文档。PocketBase 数据库和个人备份由各自的本机环境保存。内置的 PocketBase 集合面向本机使用。已有本机服务可用新版文件重启，应用支持笔记原件的新容量迁移。
+仓库包含源码、数据库结构迁移和文档。PocketBase 数据库和个人备份由各自的本机环境保存。内置的 PocketBase 集合面向本机使用。已有本机服务请使用新版文件重启，应用会补齐旧工作台可能缺少的更新时间字段。
