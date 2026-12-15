@@ -1,12 +1,12 @@
 # FlowDesk 个人工作台
 
-**[下载 FlowDesk v2.7.12（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.12/FlowDesk-v2.7.12-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.7.12（本地 Web 版 ZIP）](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.12.zip)**
+**[下载 FlowDesk v2.7.13（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.13/FlowDesk-v2.7.13-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.7.13（本地 Web 版 ZIP）](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.13.zip)**
 
 FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。桌面版提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
 
 ## 安装 Windows 桌面版
 
-1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.12-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.12/FlowDesk-v2.7.12-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
+1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.13-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.13/FlowDesk-v2.7.13-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
 2. 安装完成时打开 FlowDesk，之后可从开始菜单启动。工作台会在独立窗口打开，无需打开浏览器或启动 PocketBase。
 3. 首次启动是空白工作台。如果电脑缺少 WebView2，安装器会引导联网安装该运行时。工作台的本地功能可离线使用，模型功能需要能访问配置的模型服务。
 
@@ -22,7 +22,7 @@ FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟�
 
 ## 打开本地 Web 版
 
-1. 下载 [v2.7.12 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.12.zip)，把整个压缩包解压到一个文件夹。
+1. 下载 [v2.7.13 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.13.zip)，把整个压缩包解压到一个文件夹。
 2. 用 Edge 或 Chrome 打开解压后的 `flowdesk.html`，并将 `vendor` 文件夹留在网页旁边。PDF 文字提取所需的组件已随 ZIP 提供，可以离线运行。
 
 GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道文件夹请使用桌面版或本地 Web 版。[旧版 v2.6.0 浏览器离线 ZIP](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)
@@ -67,6 +67,12 @@ GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道�
 - 点击任务标题即可编辑。在「任务详情」「完成记录」或子任务记录中按 Tab 缩进，按 Shift+Tab 减少缩进。选中多行可一起调整，回车会延续缩进。先按 Esc 再按 Tab 可切换控件。
 - 任务列表初次只显示标题，点击左侧箭头可展开全文或折叠。每项任务的展开状态单独保存。双击日期打开当天任务后，可以按项目筛选。
 - 点击时间轴上的日程标题可编辑多行详情。重复日程的本次记录按日期保存。拖动时间轴与右侧卡片之间的分隔线可以调整栏宽，双击分隔线恢复默认。
+
+## 历史任务补录与前日遗留
+
+- 在工作台大厅双击对应日期，再新建任务。若补录的是已完成任务，选择「已完成」并核对「完成日期」，默认采用补录的日期。
+- 前一天安排且当天未完成的任务，会在次日标记为「前日遗留」，原截止日期会保留。切回前一天将任务标记为完成，或把完成日期改回前一天，次日的顺延就会取消。
+- 在今天完成的遗留任务，会计入今天的完成记录。
 
 ## 项目空间与侧栏
 

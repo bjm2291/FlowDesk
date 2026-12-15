@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FlowDesk · 个人工作台 v2.7.12</title>
+<title>FlowDesk · 个人工作台 v2.7.13</title>
 <style>
 :root{
   --bg:#f5f6f9; --bg-soft:#eceef3;
@@ -296,6 +296,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
 .pomo-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 6px;margin:6px 0}
 .t-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:11px;color:var(--text-3)}
 .tag{padding:1px 7px;border-radius:6px;font-size:11px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.task-carryover{margin-inline-start:6px;background:var(--amber-bg);color:var(--amber-fg);white-space:nowrap}
 .tag-q1{background:var(--q1-bg);color:var(--q1)}
 .tag-q2{background:var(--q2-bg);color:var(--q2)}
 .tag-q3{background:var(--q3-bg);color:var(--q3)}
@@ -549,7 +550,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="sb-logo">F</div>
         <div style="min-width:0">
           <div class="sb-title">FlowDesk</div>
-          <div class="sb-sub">个人工作台 v2.7.12</div>
+          <div class="sb-sub">个人工作台 v2.7.13</div>
         </div>
       </div>
       <button class="btn btn-xs" data-act="toggle-sidebar" title="收起左侧栏 (⌘B)" aria-label="收起左侧栏">«</button>
@@ -717,7 +718,7 @@ var POMO_BREAK = 5 * 60;
 var TL_START = 8;
 var TL_END = 21;
 var TL_H = 42;
-var APP_VERSION = '2.7.12';
+var APP_VERSION = '2.7.13';
 var DESKTOP = document.documentElement.dataset.desktop === 'tauri' && !!window.__TAURI__?.core?.invoke;
 var STORE_KEY = 'flowdesk.v1';
 function desktopInvoke(command,args){
@@ -874,7 +875,7 @@ function normalizeState(o){
     t.pomosDone = numberAtLeast(t.pomosDone, 0, 0);
     // Older builds stored focus flags without a day. Keep unfinished selections on upgrade.
     t.focusDate = isDate(t.focusDate) ? t.focusDate : ((t.isToday || t.isTop3) && (t.status !== 'done' || t.doneAt === TODAY_STR) ? TODAY_STR : '');
-    if(t.isTop3 && t.focusDate === TODAY_STR && ++topCount > TOP_TASK_LIMIT) t.isTop3 = false;
+    if(isTop3(t) && ++topCount > TOP_TASK_LIMIT) t.isTop3 = false;
     t.subtasks = Array.isArray(t.subtasks) ? t.subtasks.filter(function(entry){ return plainObject(entry) && typeof entry.text === 'string'; }) : [];
   });
   o.schedules.forEach(function(s){
@@ -1434,22 +1435,41 @@ function addTask(fields){
   S.tasks.unshift(task);
   return task;
 }
-function setTaskStatus(task,status){
+function taskCompletionDay(date){
+  return isDate(date) && date <= TODAY_STR ? date : TODAY_STR;
+}
+function setTaskStatus(task,status,date){
   task.status = status;
-  task.doneAt = status === 'done' ? TODAY_STR : '';
+  task.doneAt = status === 'done' ? taskCompletionDay(date) : '';
 }
 function addSchedule(fields){
   S.schedules.push(Object.assign({id:uid('s'),done:false,exceptions:{},type:'deep',repeat:'none',note:'',occurrenceNotes:{}},fields));
 }
+function taskPlannedOn(t,date){
+  return t.due === date || t.focusDate === date;
+}
+function taskCompletedBy(t,date){
+  var finished = taskDoneDate(t);
+  return t.status === 'done' && (!date || !finished || finished <= date);
+}
+function taskCarriedOver(t,date,previous){
+  return date <= TODAY_STR && taskPlannedOn(t,previous) && !taskCompletedBy(t,previous);
+}
 function tasksOn(date){
-  return S.tasks.filter(function(t){ return t.due === date || t.focusDate === date || (t.status === 'done' && taskDoneDate(t) === date); });
+  var previous = shift(date,-1);
+  return S.tasks.filter(function(t){
+    var finished = t.status === 'done' ? taskDoneDate(t) : '';
+    return finished === date ||
+      (taskPlannedOn(t,date) && (!finished || finished >= date)) ||
+      taskCarriedOver(t,date,previous);
+  });
 }
 function todayTasks(){
-  return S.tasks.filter(function(t){
-    return t.focusDate === TODAY_STR || (t.status === 'done' ? t.doneAt === TODAY_STR : t.due === TODAY_STR);
-  }).sort(function(a,b){ return Number(isTop3(b)) - Number(isTop3(a)); });
+  return tasksOn(TODAY_STR).sort(function(a,b){ return Number(isTop3(b)) - Number(isTop3(a)); });
 }
-function isTop3(t){ return !!t.isTop3 && t.focusDate === TODAY_STR; }
+function isTop3(t){
+  return !!t.isTop3 && t.focusDate === TODAY_STR && (t.status !== 'done' || taskDoneDate(t) === TODAY_STR);
+}
 function top3Tasks(){ return S.tasks.filter(isTop3); }
 function hasTop3Slot(exceptId){
   return top3Tasks().filter(function(t){ return t.id !== exceptId; }).length < TOP_TASK_LIMIT;
@@ -1655,30 +1675,35 @@ function subtasksHTML(t, dayAttr){
   return h + '</div>';
 }
 var taskDetailsSerial = 0;
-function taskRowHTML(t, taskDay, view){
+function taskRowHTML(t, taskDay, view, displayDate){
   var proj = byId(S.projects, t.projectId);
   var milestone = proj && t.milestoneId ? byId(proj.milestones,t.milestoneId) : null;
   var q = QUAD[t.priority] || QUAD.q2;
-  var done = t.status === 'done';
+  var workDate = isDate(displayDate) ? displayDate : (isDate(taskDay) ? taskDay : '');
+  var done = taskCompletedBy(t,workDate);
+  var previous = workDate && shift(workDate,-1);
+  var carryover = previous && taskCarriedOver(t,workDate,previous);
   var id = esc(t.id);
   var dayAttr = isDate(taskDay) ? ' data-task-day="' + taskDay + '"' : '';
-  var editAttr = ' data-act="edit-task" data-id="' + id + '"' + dayAttr + ' aria-label="编辑任务：' + esc(t.title) + '"';
+  var taskDateAttr = workDate ? ' data-task-date="' + workDate + '"' : '';
+  var editAttr = ' data-act="edit-task" data-id="' + id + '"' + dayAttr + taskDateAttr + ' aria-label="编辑任务：' + esc(t.title) + '"';
   var panel = 'taskDetails' + (++taskDetailsSerial);
   var title = esc(t.title);
   var h = '<div class="task-row foldable-task"><div class="task-row-heading">';
   h += '<button class="task-fold-toggle" data-act="toggle-task-details" data-id="' + id + '" aria-expanded="' + !!t.detailsOpen + '" aria-controls="' + panel + '" aria-label="任务详情：' + title + '" title="' + (t.detailsOpen?'折叠详情':'展开详情') + '"></button>';
   if(view !== 'week'){
-    h += '<button class="chk ' + (done ? 'on' : '') + '" data-act="toggle-task" data-id="' + id + '"' + dayAttr + ' aria-pressed="' + done + '" aria-label="' + (done?'重新设为待办：':'完成任务：') + title + '">' + (done ? '✓' : '') + '</button>';
+    h += '<button class="chk ' + (done ? 'on' : '') + '" data-act="toggle-task" data-id="' + id + '"' + dayAttr + taskDateAttr + ' aria-pressed="' + done + '" aria-label="' + (done?'重新设为待办：':'完成任务：') + title + '">' + (done ? '✓' : '') + '</button>';
   }
-  h += '<div class="t-title ' + (done ? 'done' : '') + '"><button class="task-title-button"' + editAttr + '>' + title + '</button></div></div>';
+  h += '<div class="t-title ' + (done ? 'done' : '') + '"><button class="task-title-button"' + editAttr + '>' + title + '</button>' +
+    (carryover ? '<span class="tag task-carryover" title="从 ' + previous + ' 顺延">前日遗留</span>' : '') + '</div></div>';
   h += '<div class="task-row-details" id="' + panel + '"' + (t.detailsOpen?'':' hidden') + '>';
   if(t.desc) h += '<div class="task-detail-heading">任务详情</div>' + outlineHTML(t.desc);
   if(t.result) h += '<div class="task-detail-heading">完成记录</div>' + outlineHTML(t.result);
   if(t.subtasks?.length) h += '<div class="task-detail-heading">子任务</div>';
   h += subtasksHTML(t, dayAttr);
   h += '<div class="t-meta">';
-  h += '<span>' + TASK_STATUS[t.status] + '</span>';
-  if(isTop3(t)) h += '<span class="tag" style="background:var(--indigo);color:var(--on-accent)">TOP 3</span>';
+  h += '<span>' + (!done && t.status === 'done' ? '之后完成 · ' + esc(taskDoneDate(t)) : TASK_STATUS[t.status]) + '</span>';
+  if((!workDate || workDate === TODAY_STR) && isTop3(t)) h += '<span class="tag" style="background:var(--indigo);color:var(--on-accent)">TOP 3</span>';
   h += '<span class="tag ' + q.cls + '">' + q.label + '</span>';
   if(proj) h += '<span><span class="dot" style="background:' + (ST_COLORS[proj.color]||'var(--indigo)') + ';margin-right:4px"></span>' + esc(proj.name) + '</span>';
   if(milestone) h += '<span>里程碑 · ' + esc(milestone.title) + '</span>';
@@ -1755,7 +1780,7 @@ function timelineHTML(dateStr){
 function weekStripHTML(){
   return '<div class="week-strip">' + weekDates(S.ui.activeDate).map(function(d, i){
     var sc = schedulesOn(d).length;
-    var tc = S.tasks.filter(function(t){ return t.due === d && t.status !== 'done'; }).length;
+    var tc = tasksOn(d).filter(function(t){ return !taskCompletedBy(t,d); }).length;
     var act = S.ui.activeDate === d;
     return '<button class="ws-day ' + (act?'active':'') + '" data-act="pick-date" data-date="' + d + '" title="双击编辑 ' + d + ' 的任务">' +
       '<span class="ws-lbl">' + DAY_NAMES[(i+1)%7] + (d===TODAY_STR?'·今':'') + '</span>' +
@@ -1765,14 +1790,14 @@ function weekStripHTML(){
 function weekOverviewHTML(){
   return '<div class="week-overview">' + weekDates(S.ui.activeDate).map(function(d, i){
     var scs = schedulesOn(d);
-    var tasks = S.tasks.filter(function(t){ return t.due === d; });
+    var tasks = tasksOn(d);
     var h = '<div style="min-width:0;background:var(--card-2);border:1px solid ' + (d===TODAY_STR?'var(--indigo)':'var(--border)') + ';border-radius:10px;padding:8px;min-height:170px">';
     h += '<div class="hstack" style="justify-content:space-between;font-size:11.5px;font-weight:700;margin-bottom:6px"><button data-act="wk-pick" data-date="' + d + '" title="双击编辑 ' + d + ' 的任务">' + DAY_NAMES[(i+1)%7] + ' ' + d.slice(5) + '</button>';
     h += '<button class="btn btn-xs" data-act="new-schedule" data-date="' + d + '" aria-label="添加当天日程">+</button></div>';
     scs.forEach(function(s){
       h += '<button class="week-event tl-ev-inline ' + SCHED_TYPES[s.type].cls + (s.done?' done':'') + '" aria-label="编辑日程：' + esc(s.title) + '" title="' + esc(s.detail || s.title) + '" data-act="edit-schedule" data-id="' + esc(s.id) + '" data-date="' + d + '"><b>' + esc(s.start) + '</b> ' + esc(s.title) + ' ✎</button>';
     });
-    tasks.forEach(function(t){ h += taskRowHTML(t, '', 'week'); });
+    tasks.forEach(function(t){ h += taskRowHTML(t,'','week',d); });
     return h + (!scs.length && !tasks.length ? '<div class="empty" style="font-size:11px;padding-inline:0">空闲</div>' : '') + '</div>';
   }).join('') + '</div>';
 }
@@ -1840,7 +1865,7 @@ function miniCalHTML(){
   for(var i=0;i<cells.length;i++){
     var c = cells[i];
     var doneCnt = S.tasks.filter(function(t){ return t.status==='done' && taskDoneDate(t)===c.date; }).length;
-    var hasPlan = schedulesOn(c.date).length || S.tasks.some(function(t){ return t.due===c.date && t.status!=='done'; });
+    var hasPlan = schedulesOn(c.date).length || tasksOn(c.date).some(function(t){ return !taskCompletedBy(t,c.date); });
     var cls = 'cal-cell' + (c.out?' out':'') + (c.date===TODAY_STR?' today':'') + (c.date===S.ui.calSel?' sel':'');
     h += '<button class="' + cls + '" data-act="cal-pick" data-date="' + c.date + '" title="双击编辑 ' + c.date + ' 的任务">' + c.num;
     if(doneCnt > 0) h += '<span class="cal-cnt">' + doneCnt + '</span>';
@@ -1869,7 +1894,7 @@ function weekRhythmHTML(){
   for(var i=0;i<dates.length;i++){
     var d = dates[i];
     var done = S.tasks.filter(function(t){ return t.status==='done' && taskDoneDate(t)===d; }).length;
-    var todo = S.tasks.filter(function(t){ return t.status!=='done' && t.due===d; }).length;
+    var todo = tasksOn(d).filter(function(t){ return !taskCompletedBy(t,d); }).length;
     totalDone += done;
     var pct = (done + todo) ? Math.round(done/(done+todo)*100) : 0;
     h += '<button class="wk-row ' + (S.ui.activeDate===d?'active':'') + '" data-act="wk-pick" data-date="' + d + '" title="双击编辑 ' + d + ' 的任务">';
@@ -2009,7 +2034,7 @@ function renderLobby(){
   if(S.ui.lobbyMode === 'day'){
     var dayList = searchFilter(tasksOn(S.ui.activeDate), ['title','desc','result']);
     agenda += '<div class="card"><div class="card-head"><h3>📌 当天任务 (' + dayList.length + ')</h3><button class="btn btn-xs" data-act="new-task" data-date="' + S.ui.activeDate + '">+ 任务</button></div><div class="card-body">';
-    agenda += dayList.length ? dayList.map(taskRowHTML).join('') : emptyHTML('当天暂无任务');
+    agenda += dayList.length ? dayList.map(function(t){return taskRowHTML(t,'','',S.ui.activeDate);}).join('') : emptyHTML('当天暂无任务');
     agenda += '</div></div>';
   }
   var undated = S.schedules.filter(function(s){return !s.date;});
@@ -2022,7 +2047,7 @@ function renderLobby(){
   var focus = miniPomoHTML() + (both ? '' : calendars);
   var top3 = top3Tasks();
   focus += '<div class="card" id="lobbyCoreTasks"><div class="card-head"><h3>🔥 今日核心三件事</h3><div class="hstack"><span class="sub" title="完成数 / 已选数">' + top3.filter(function(t){return t.status==='done';}).length + '/' + top3.length + '</span><button class="btn btn-xs ' + (top3.length<TOP_TASK_LIMIT?'btn-pri':'') + '" data-act="manage-top3">' + (top3.length<TOP_TASK_LIMIT?'+ 添加':'管理') + '</button></div></div><div class="card-body">';
-  focus += top3.length ? top3.map(taskRowHTML).join('') : emptyHTML('尚未设置核心三件事','可新建一项，或从已有任务选入。');
+  focus += top3.length ? top3.map(function(t){return taskRowHTML(t,'','',TODAY_STR);}).join('') : emptyHTML('尚未设置核心三件事','可新建一项，或从已有任务选入。');
   focus += '</div></div>';
   h += '<div class="vstack lobby-agenda" id="lobbyAgendaColumn">' + agenda + '</div>';
   h += '<div class="lobby-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="调整任务栏宽度" aria-controls="lobbyAgendaColumn" title="拖动调整栏宽，双击恢复默认"></div>';
@@ -2051,12 +2076,12 @@ function renderLobby(){
 /* 11. 今日聚焦 */
 function renderToday(){
   var list = searchFilter(todayTasks(), ['title','desc','result']);
-  var doneCnt = list.filter(function(t){return t.status==='done';}).length;
+  var doneCnt = list.filter(function(t){return taskCompletedBy(t,TODAY_STR);}).length;
   var pct = list.length ? Math.round(doneCnt/list.length*100) : 0;
   var h = firstTaskHTML() + '<div class="grid-2"><div class="vstack">';
   h += '<div class="card"><div class="card-head"><h2>☀️ 今日聚焦任务流</h2><span class="sub">已完成 ' + doneCnt + '/' + list.length + ' (' + pct + '%)</span></div><div class="card-body">';
   h += '<div class="wk-bar-bg" style="height:8px;margin-bottom:14px"><div class="wk-bar-fill" style="width:' + pct + '%"></div></div>';
-  h += list.length ? list.map(taskRowHTML).join('') : emptyHTML('今日暂无聚焦任务');
+  h += list.length ? list.map(function(t){return taskRowHTML(t,'','',TODAY_STR);}).join('') : emptyHTML('今日暂无聚焦任务');
   h += '</div></div></div>';
   h += '<div class="vstack">' + miniPomoHTML();
   h += '<div class="card"><div class="card-head"><h3>🕒 今日时间轴</h3><button class="btn btn-xs" data-act="new-schedule" data-date="' + TODAY_STR + '">+ 日程</button></div><div class="card-body">' + timelineHTML(TODAY_STR) + '</div></div>';
@@ -3059,9 +3084,9 @@ function openDayTasks(date, taskId, focusAction, subIndex){
   var tasks = tasksOn(date).filter(function(task){
     return filter === 'all' || task.projectId === (filter === 'unassigned' ? '' : filter);
   }).sort(function(a,b){
-    return Number(a.status==='done') - Number(b.status==='done') || Number(isTop3(b)) - Number(isTop3(a));
+    return Number(taskCompletedBy(a,date)) - Number(taskCompletedBy(b,date)) || Number(isTop3(b)) - Number(isTop3(a));
   });
-  var remaining = tasks.filter(function(task){return task.status!=='done';}).length;
+  var remaining = tasks.filter(function(task){return !taskCompletedBy(task,date);}).length;
   var dayAttr = ' data-task-day="' + date + '"';
   var h = '<div class="modal-head"><span>' + (date===TODAY_STR?'今日任务':'当天任务') + ' · ' + dateLabel(date) + '</span><button data-act="close-modal" aria-label="关闭">×</button></div>';
   h += '<div class="modal-body" id="dayTaskList">';
@@ -3176,6 +3201,8 @@ function renderTaskMilestoneOptions(selected){
 function openTaskModal(id, date, taskDay, coreDraft, projectId, milestoneId){
   var t = id ? byId(S.tasks, id) : null;
   var project = t ? t.projectId : (projectId || (coreDraft?'':(isDate(taskDay)?dayTaskFilter.project:S.ui.filterProject)));
+  var due = t ? t.due : (date || TODAY_STR);
+  var doneAt = (t?.status === 'done' && taskDoneDate(t)) || taskCompletionDay(t ? (date || taskDay) : due);
   var projOpts = S.projects.map(function(p){ return '<option value="' + esc(p.id) + '" ' + (project===p.id?'selected':'') + '>' + esc(p.name) + '</option>'; }).join('');
   var h = '<div class="modal-head"><span>' + (t?'编辑任务':(coreDraft?'新建核心任务':'新建任务')) + '</span><button data-act="close-modal">×</button></div>';
   var dayAttr = isDate(taskDay) ? ' data-task-day="' + taskDay + '"' : '';
@@ -3187,8 +3214,10 @@ function openTaskModal(id, date, taskDay, coreDraft, projectId, milestoneId){
   h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div class="fld"><label for="mTaskStatus">状态</label><select id="mTaskStatus">' + Object.entries(TASK_STATUS).map(function([key,label]){
     return '<option value="' + key + '"' + (t?.status===key?' selected':'') + '>' + label + '</option>';
   }).join('') + '</select></div>';
-  h += '<div class="fld"><label>截止日</label><input id="mTaskDue" type="date" value="' + esc(t ? t.due : (date || TODAY_STR)) + '" /></div>';
+  h += '<div class="fld"><label for="mTaskDue">截止日</label><input id="mTaskDue" type="date" value="' + esc(due) + '" /></div>';
   h += '<div class="fld"><label>预估番茄</label><input id="mTaskPomos" type="number" min="1" value="' + (t?t.pomosEst:2) + '" /></div></div>';
+  h += '<div class="fld" id="mTaskDoneField"' + (t?.status === 'done'?'':' hidden') + '><label for="mTaskDoneAt">完成日期</label><input id="mTaskDoneAt" type="date" max="' + TODAY_STR +
+    '" value="' + esc(doneAt) + '" data-follow-due="' + !t + '" /></div>';
   h += '<div class="hstack"><label style="font-size:12.5px"><input id="mTaskToday" type="checkbox" ' + ((t?t.focusDate===TODAY_STR:(coreDraft||S.ui.view==='today'))?'checked':'') + ' /> 加入今日聚焦</label><label style="font-size:12.5px"><input id="mTaskTop3" type="checkbox" ' + ((t?isTop3(t):coreDraft)?'checked':'') + ' /> 设为今日核心任务</label></div>';
   h += '<div class="fld"><label for="mTaskDesc">任务详情</label>' + OUTLINE_HINT + '<textarea id="mTaskDesc" rows="4"' + OUTLINE_FIELD + ' placeholder="要做什么、有哪些要求">' + esc(t?.desc || '') + '</textarea></div>';
   h += '<div class="fld"><label for="mTaskResult">完成记录</label><textarea id="mTaskResult" rows="3"' + OUTLINE_FIELD + ' placeholder="实际做了什么、产出了什么、还有哪些待办">' + esc(t?.result || '') + '</textarea></div>';
@@ -5105,7 +5134,7 @@ document.addEventListener('click', function(e){
         el.dataset.milestoneId ?? (projectOpen?S.ui.projectMilestone:''));
       break;
     }
-    case 'edit-task': openTaskModal(el.dataset.id, undefined, el.dataset.taskDay); break;
+    case 'edit-task': openTaskModal(el.dataset.id,el.dataset.taskDate,el.dataset.taskDay); break;
     case 'toggle-task-details':
       var foldedTask = byId(S.tasks,el.dataset.id);
       if(!foldedTask) return;
@@ -5144,12 +5173,20 @@ document.addEventListener('click', function(e){
         return;
       }
       var stVal = $('#mTaskStatus').value;
-      var top = $('#mTaskTop3').checked;
+      var doneAt = stVal === 'done' ? $('#mTaskDoneAt').value : '';
+      if(stVal === 'done' && (!isDate(doneAt) || (doneAt > TODAY_STR && doneAt !== existingTask?.doneAt))){
+        toast('请选择有效的完成日期');
+        $('#mTaskDoneField').hidden = false;
+        $('#mTaskDoneAt').focus();
+        return;
+      }
+      var focusAllowed = !doneAt || doneAt === TODAY_STR;
+      var top = focusAllowed && $('#mTaskTop3').checked;
       if(top && !hasTop3Slot(tid)){
         toast('今日已有 3 项核心任务，请先取消其中一项');
         return;
       }
-      var focus = top || $('#mTaskToday').checked;
+      var focus = top || (focusAllowed && $('#mTaskToday').checked);
       var focusDate = focus ? TODAY_STR : (existingTask?.focusDate === TODAY_STR ? '' : (existingTask?.focusDate || ''));
       var estimate = Number($('#mTaskPomos').value);
       if(!Number.isSafeInteger(estimate) || estimate < 1){ toast('预估番茄数请输入正整数'); return; }
@@ -5157,14 +5194,14 @@ document.addEventListener('click', function(e){
       var taskMilestone = taskProject && byId(taskProject.milestones,$('#mTaskMilestone').value);
       var payload = {
         title:tTitle, projectId:taskProject?.id || '', milestoneId:taskMilestone?.id || '', priority:$('#mTaskQuad').value,
-        status:stVal, due:$('#mTaskDue').value, pomosEst:estimate,
+        status:stVal, due:$('#mTaskDue').value, doneAt:doneAt, pomosEst:estimate,
         focusDate:focusDate, isToday:focus, isTop3:top,
         subtasks:subs.filter(function(sub){return !!sub.text;}), desc:outlineValue($('#mTaskDesc')), result:outlineValue($('#mTaskResult'))
       };
       if(tid){
-        if(existingTask){ Object.assign(existingTask, payload); if(stVal==='done' && !existingTask.doneAt) existingTask.doneAt = TODAY_STR; if(stVal!=='done') existingTask.doneAt=''; }
+        if(existingTask) Object.assign(existingTask,payload);
       }else{
-        tid = addTask(Object.assign({doneAt:stVal==='done'?TODAY_STR:''},payload)).id;
+        tid = addTask(payload).id;
       }
       finishTaskChange(el.dataset.taskDay,tid); toast('任务已保存');
       break;
@@ -5180,7 +5217,8 @@ document.addEventListener('click', function(e){
     case 'toggle-task':
       var tk = byId(S.tasks, el.dataset.id);
       if(tk){
-        setTaskStatus(tk,tk.status === 'done' ? 'todo' : 'done');
+        var workDate = el.dataset.taskDate;
+        setTaskStatus(tk,taskCompletedBy(tk,workDate) ? 'todo' : 'done',workDate);
         save(); renderCurrent();
         if(isDate(el.dataset.taskDay)) openDayTasks(el.dataset.taskDay,tk.id,'toggle-task');
       }
@@ -5636,6 +5674,12 @@ document.addEventListener('change', function(e){
   var el = e.target;
   if(el.id === 'fltProj'){ S.ui.filterProject = el.value; save(); renderCurrent(); }
   else if(el.id === 'mTaskProj'){ renderTaskMilestoneOptions(''); }
+  else if(el.id === 'mTaskStatus'){ $('#mTaskDoneField').hidden = el.value !== 'done'; }
+  else if(el.id === 'mTaskDue'){
+    var doneField = $('#mTaskDoneAt');
+    if(doneField.dataset.followDue === 'true') doneField.value = taskCompletionDay(el.value || doneField.defaultValue);
+  }
+  else if(el.id === 'mTaskDoneAt'){ el.dataset.followDue = 'false'; }
   else if(el.id === 'projectStatusFilter'){
     S.ui.projectStatus = oneOf(el.value,['all',...Object.keys(PROJECT_STATUS)],'all');
     save(); renderProjects();
