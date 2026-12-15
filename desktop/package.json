@@ -1,6 +1,6 @@
 {
   "name": "flowdesk-desktop",
-  "version": "2.7.9",
+  "version": "2.7.12",
   "private": true,
   "scripts": {
     "tauri": "tauri",

@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod model;
+mod reminders;
 mod storage;
 
 use tauri::Manager;
@@ -19,6 +20,7 @@ fn main() {
             let data_dir = app.path().app_local_data_dir()?;
             app.manage(storage::DesktopStorage::new(data_dir)?);
             app.manage(model::DesktopModel::new()?);
+            reminders::start_clock(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -32,6 +34,7 @@ fn main() {
             storage::desktop_export_file,
             model::desktop_model_chat,
             model::desktop_cancel_model,
+            reminders::desktop_schedule_notice,
         ])
         .run(tauri::generate_context!())
         .expect("FlowDesk desktop failed to start");

@@ -994,7 +994,7 @@ dependencies = [
 
 [[package]]
 name = "flowdesk"
-version = "2.7.9"
+version = "2.7.12"
 dependencies = [
  "base64 0.22.1",
  "reqwest 0.12.28",
@@ -1007,6 +1007,7 @@ dependencies = [
  "tauri-plugin-single-instance",
  "tempfile",
  "tokio",
+ "windows",
 ]
 
 [[package]]

@@ -19,6 +19,7 @@ const privatePatterns = [
   /[\w.+%-]+@[a-z0-9.-]+\.[a-z]{2,}/i,
   /(?:github_pat_|gh[pousr]_|sk-)[a-z0-9_-]{20,}/i,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
+  /V100|Qwen|Tailscale|专利/,
 ];
 if (privatePatterns.some((pattern) => pattern.test(page))) {
   throw new Error('桌面发布页面包含本机信息或未替换的演示内容');

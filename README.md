@@ -1,14 +1,12 @@
 # FlowDesk 个人工作台
 
-**[下载 FlowDesk v2.7.7（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.7/FlowDesk-v2.7.7-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.7.7（本地 Web 版 ZIP）](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.7.zip)**
+**[下载 FlowDesk v2.7.12（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.12/FlowDesk-v2.7.12-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.7.12（本地 Web 版 ZIP）](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.12.zip)**
 
-当前主分支为 v2.7.9，增加了任务大纲和独立展开、折叠。[下载当前 Web 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/heads/main.zip)，解压后打开 `flowdesk.html`。
-
-FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。v2.7.7 提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
+FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。桌面版提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
 
 ## 安装 Windows 桌面版
 
-1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.7-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.7/FlowDesk-v2.7.7-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
+1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.12-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.12/FlowDesk-v2.7.12-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
 2. 安装完成时打开 FlowDesk，之后可从开始菜单启动。工作台会在独立窗口打开，无需打开浏览器或启动 PocketBase。
 3. 首次启动是空白工作台。如果电脑缺少 WebView2，安装器会引导联网安装该运行时。工作台的本地功能可离线使用，模型功能需要能访问配置的模型服务。
 
@@ -24,7 +22,7 @@ FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟�
 
 ## 打开本地 Web 版
 
-1. 下载 [v2.7.7 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.7.zip)，把整个压缩包解压到一个文件夹。
+1. 下载 [v2.7.12 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.12.zip)，把整个压缩包解压到一个文件夹。
 2. 用 Edge 或 Chrome 打开解压后的 `flowdesk.html`，并将 `vendor` 文件夹留在网页旁边。PDF 文字提取所需的组件已随 ZIP 提供，可以离线运行。
 
 GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道文件夹请使用桌面版或本地 Web 版。[旧版 v2.6.0 浏览器离线 ZIP](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)
@@ -69,6 +67,18 @@ GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道�
 - 点击任务标题即可编辑。在「任务详情」「完成记录」或子任务记录中按 Tab 缩进，按 Shift+Tab 减少缩进。选中多行可一起调整，回车会延续缩进。先按 Esc 再按 Tab 可切换控件。
 - 任务列表初次只显示标题，点击左侧箭头可展开全文或折叠。每项任务的展开状态单独保存。双击日期打开当天任务后，可以按项目筛选。
 - 点击时间轴上的日程标题可编辑多行详情。重复日程的本次记录按日期保存。拖动时间轴与右侧卡片之间的分隔线可以调整栏宽，双击分隔线恢复默认。
+
+## 项目空间与侧栏
+
+- 在「项目空间」管理项目状态和起止日期，查看完成率及逾期任务。进入项目后可以切换看板和列表，也能按里程碑筛选任务。
+- 里程碑支持截止日期、交付说明和关联任务。关联任务完成时会更新进度，交付确认后可将里程碑标为达成。
+- 侧栏默认展开「核心工作区」。各组可独立折叠或展开，重开时会恢复上次的设置。
+
+## 日程开始提醒
+
+- 日程到点且未完成时，工作台右下角会提醒。提前完成或取消的日程会跳过，重复日程按每次分别提醒。恢复运行时可补提醒过去 15 分钟内开始的未完成日程。
+- Windows 桌面版需保持运行，可以最小化。Windows 允许 FlowDesk 通知时，会显示系统通知。
+- Web 版需保持页面打开。可在「设置与数据 → 外观与提醒设置 → 日程开始提醒」授权浏览器系统通知、测试或关闭提醒。浏览器未授权时，仍可在工作台内查看提醒。
 
 ## 演示截图
 

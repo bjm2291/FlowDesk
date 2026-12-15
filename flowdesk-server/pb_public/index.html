@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FlowDesk · 个人工作台 v2.7.9</title>
+<title>FlowDesk · 个人工作台 v2.7.12</title>
 <style>
 :root{
   --bg:#f5f6f9; --bg-soft:#eceef3;
@@ -84,7 +84,12 @@ body.sb-collapsed .sidebar{width:0;border-right-width:0;pointer-events:none}
 .sb-sub{font-size:11px;color:var(--text-3)}
 .sb-actions{padding:10px 12px;display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .sb-nav{flex:1;padding:4px 10px 12px;display:flex;flex-direction:column;gap:2px}
-.sb-grp{font-size:11px;font-weight:600;color:var(--text-4);padding:10px 8px 4px;letter-spacing:.4px}
+.sb-grp{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px;border-radius:8px;color:var(--text-2);font-size:11.5px;font-weight:700;text-align:left}
+.sb-grp:hover{background:var(--bg-soft)}
+.sb-grp.has-active{color:var(--indigo-fg)}
+.sb-grp::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);margin-right:4px}
+.sb-grp[aria-expanded="true"]::after{transform:translateY(-2px) rotate(45deg)}
+.sb-group-body{display:grid;gap:2px;margin-bottom:4px}
 .nav-item{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:8px;color:var(--text-2);font-size:13px;font-weight:500;transition:background .12s,color .12s;text-align:left;width:100%}
 .nav-item:hover{background:var(--bg-soft);color:var(--text)}
 .nav-item.active{background:var(--indigo-bg);color:var(--indigo-fg);font-weight:600}
@@ -94,6 +99,7 @@ body.sb-collapsed .sidebar{width:0;border-right-width:0;pointer-events:none}
 .nav-item.active .badge{background:var(--indigo);color:var(--on-accent)}
 .sb-proj-row{display:flex;align-items:center;justify-content:space-between;padding:6px 10px;border-radius:8px;font-size:12.5px;color:var(--text-2);width:100%;text-align:left}
 .sb-proj-row:hover{background:var(--bg-soft)}
+.sb-proj-row[aria-current="page"]{background:var(--indigo-bg);color:var(--indigo-fg);font-weight:700}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
 .sb-foot{padding:10px 12px;border-top:1px solid var(--border-2);display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--text-3)}
 
@@ -158,6 +164,7 @@ body.sb-collapsed .sidebar{width:0;border-right-width:0;pointer-events:none}
 .lobby-sidebar{grid-area:sidebar}
 .lobby-left-pair{grid-area:calendars;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .lobby-agenda .card-head{flex-wrap:wrap}
+#lobbyCoreTasks .card-head{flex-wrap:wrap}
 .lobby-splitter{grid-area:agenda;align-self:stretch;justify-self:end;transform:translateX(100%);width:16px;cursor:col-resize;touch-action:none;user-select:none;z-index:1;outline:none}
 .lobby-splitter::before{content:"";display:block;position:sticky;top:12px;width:4px;height:40px;margin:22px auto;border-radius:4px;background:var(--text-4)}
 .lobby-splitter:hover::before,.lobby-splitter:focus-visible::before,.lobby-splitter.dragging::before{background:var(--indigo);box-shadow:var(--ring)}
@@ -191,6 +198,14 @@ body.sb-collapsed .sidebar{width:0;border-right-width:0;pointer-events:none}
 .quick-bar{display:flex;gap:8px;margin-bottom:14px}
 .quick-bar input{flex:1;min-width:0;padding:9px 12px;border-radius:10px;border:1px solid var(--border);background:var(--card);font-size:13px;outline:none;box-shadow:var(--shadow)}
 .quick-bar input:focus{border-color:var(--indigo);box-shadow:var(--ring)}
+.quick-actions{display:flex;gap:6px;flex-shrink:0}
+.capture-icon{font-size:14px;line-height:1}
+.inbox-text{min-width:0;flex:1;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.core-picker-list{display:grid;gap:6px}
+.core-picker-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--card-2)}
+.core-picker-row div{min-width:0;overflow-wrap:anywhere;font-size:13px}
+.core-picker-row small{display:block;color:var(--text-3);font-size:11px}
+.core-picker-title{font-size:12px;color:var(--text-2);font-weight:700}
 
 .segmented{display:inline-flex;background:var(--bg-soft);padding:3px;border-radius:8px;gap:2px}
 .segmented button{padding:4px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text-3)}
@@ -290,10 +305,37 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
 .sub-item.done .subtask-title-text,.sub-item.done > span{text-decoration:line-through;color:var(--text-4)}
 
 /* Kanban & Matrix */
-.kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kanban{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .kb-col{background:var(--bg-soft);border-radius:10px;padding:10px;min-height:240px}
 .kb-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;margin-bottom:8px;padding:0 2px}
 .matrix{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.project-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.project-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:14px}
+.project-title{display:flex;align-items:center;gap:8px;min-width:0;overflow-wrap:anywhere}
+.project-title .dot{flex:none}
+.project-title button{text-align:left;font:inherit}
+.project-title button:hover{text-decoration:underline}
+.project-summary,.project-milestones,.project-tasks,.project-cards .card-body{display:grid;gap:10px;min-width:0}
+.project-summary h2{font-size:clamp(18px,2vw,23px)}
+.project-summary .project-toolbar{margin-bottom:0}
+.project-description{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-2);font-size:13px}
+.project-cards .project-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.project-status{background:var(--bg-soft);color:var(--text-2)}
+.project-status.active{background:var(--indigo-bg);color:var(--indigo-fg)}
+.project-status.paused{background:var(--amber-bg);color:var(--amber-fg)}
+.project-status.done{background:var(--emerald-bg);color:var(--emerald-fg)}
+.project-late{background:var(--rose-bg);color:var(--rose-fg)}
+.project-progress{display:grid;gap:5px;font-size:12px;color:var(--text-2)}
+.project-progress > div:first-child{display:flex;justify-content:space-between;gap:10px}
+.project-progress .wk-bar-bg{height:7px}
+.project-milestone-row{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;border-radius:9px;border:1px solid var(--border);padding:10px;background:var(--card-2)}
+.project-milestone-row.active{border-color:var(--indigo)}
+.project-milestone-info{min-width:0;flex:1 1 180px}
+.project-milestone-info strong{font-size:13px;overflow-wrap:anywhere}
+.project-milestone-info .hstack{margin-bottom:4px}
+.project-space .card-head{flex-wrap:wrap}
+.project-space .card-head select{max-width:220px}
+.project-space .project-tasks .card-body{min-width:0}
 .mx-quad{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;min-height:190px}
 
 /* Pomodoro */
@@ -349,6 +391,12 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
 
 .toast-wrap{position:fixed;bottom:20px;right:20px;z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none}
 .toast{background:var(--text);color:var(--card);padding:9px 14px;border-radius:9px;font-size:12.5px;font-weight:600;box-shadow:var(--shadow-lg);animation:fadeIn .15s}
+.schedule-reminder-settings{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);display:grid;gap:6px}
+.schedule-alerts{position:fixed;right:16px;bottom:82px;width:min(330px,calc(100vw - 32px));max-height:55vh;overflow:auto;z-index:96;display:grid;gap:8px;padding:3px}
+.schedule-alerts:empty{display:none}
+.schedule-alert{display:grid;gap:7px;background:var(--card);color:var(--text);border:1px solid var(--border);border-inline-start:3px solid var(--indigo);border-radius:10px;box-shadow:var(--shadow-lg);padding:12px;animation:fadeIn .15s ease-out}
+.schedule-alert p{font-size:13px;overflow-wrap:anywhere}
+.schedule-alert-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--indigo-fg)}
 
 /* Floating assistant */
 .pet{position:fixed;left:0;top:0;z-index:70;width:56px;height:56px;visibility:hidden}
@@ -480,9 +528,10 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
   .search-box input{padding-right:6px}
   #topPomoBtn{display:none}
   #syncPill:not(.err){display:none}
-  .theme-trigger-label{display:none}
+  .theme-trigger-label,.capture-label{display:none}
   .grid-2,.grid-eq-2{grid-template-columns:minmax(0,1fr)}
-  .lobby-tools .quick-bar{flex-basis:100%}
+  .lobby-tools .quick-bar{flex-basis:100%;flex-wrap:wrap}
+  .quick-bar input{flex-basis:100%}
   .lobby-options-menu{left:0;right:auto}
   .card-head{flex-wrap:wrap}
   .week-strip{gap:3px}
@@ -500,7 +549,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="sb-logo">F</div>
         <div style="min-width:0">
           <div class="sb-title">FlowDesk</div>
-          <div class="sb-sub">个人工作台 v2.7.9</div>
+          <div class="sb-sub">个人工作台 v2.7.12</div>
         </div>
       </div>
       <button class="btn btn-xs" data-act="toggle-sidebar" title="收起左侧栏 (⌘B)" aria-label="收起左侧栏">«</button>
@@ -510,25 +559,32 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
       <button class="btn btn-sm" data-act="new-schedule">+ 设日程</button>
     </div>
     <nav class="sb-nav" id="sbNav">
-      <div class="sb-grp">核心工作区</div>
-      <button class="nav-item" data-act="goto" data-view="lobby"><span class="nav-l">🏠 <span>工作台大厅</span></span><span class="badge" id="bd-lobby">0</span></button>
-      <button class="nav-item" data-act="goto" data-view="today"><span class="nav-l">☀️ <span>今日聚焦</span></span><span class="badge" id="bd-today">0</span></button>
-      <button class="nav-item" data-act="goto" data-view="tasks"><span class="nav-l">📋 <span>任务与四象限</span></span><span class="badge" id="bd-tasks">0</span></button>
-      <button class="nav-item" data-act="goto" data-view="projects"><span class="nav-l">📁 <span>项目空间</span></span><span class="badge" id="bd-projects">0</span></button>
-      <button class="nav-item" data-act="goto" data-view="inbox"><span class="nav-l">📥 <span>收集箱与笔记</span></span><span class="badge" id="bd-inbox">0</span></button>
-      <div class="sb-grp">习惯与回顾</div>
-      <button class="nav-item" data-act="goto" data-view="habits"><span class="nav-l">🔥 <span>习惯打卡</span></span><span class="badge" id="bd-habits">0</span></button>
-      <button class="nav-item" data-act="goto" data-view="goals"><span class="nav-l">🎯 <span>目标拆解</span></span></button>
-      <button class="nav-item" data-act="goto" data-view="review"><span class="nav-l">📝 <span>工作回顾</span></span></button>
-      <button class="nav-item" data-act="goto" data-view="reports"><span class="nav-l">📑 <span>报告中心</span></span></button>
-      <button class="nav-item" data-act="goto" data-view="ai"><span class="nav-l">✦ <span>文档助手</span></span></button>
-      <button class="nav-item" data-act="goto" data-view="analytics"><span class="nav-l">📊 <span>复盘与统计</span></span></button>
-      <button class="nav-item" data-act="goto" data-view="migrate"><span class="nav-l">⚙️ <span>设置与数据</span></span></button>
-      <div class="sb-grp" style="display:flex;justify-content:space-between;align-items:center">
-        <span>我的项目</span>
-        <button data-act="new-project" title="新建项目" style="color:var(--text-3);font-weight:700">+</button>
+      <button class="sb-grp" data-act="toggle-nav-group" data-group="work" aria-controls="navWork" aria-expanded="true">核心工作区</button>
+      <div class="sb-group-body" id="navWork" data-nav-group="work">
+        <button class="nav-item" data-act="goto" data-view="lobby"><span class="nav-l">🏠 <span>工作台大厅</span></span><span class="badge" id="bd-lobby">0</span></button>
+        <button class="nav-item" data-act="goto" data-view="today"><span class="nav-l">☀️ <span>今日聚焦</span></span><span class="badge" id="bd-today">0</span></button>
+        <button class="nav-item" data-act="goto" data-view="tasks"><span class="nav-l">📋 <span>任务与四象限</span></span><span class="badge" id="bd-tasks">0</span></button>
+        <button class="nav-item" data-act="goto" data-view="projects"><span class="nav-l">📁 <span>项目空间</span></span><span class="badge" id="bd-projects">0</span></button>
       </div>
-      <div id="sbProjects"></div>
+      <button class="sb-grp" data-act="toggle-nav-group" data-group="documents" aria-controls="navDocuments" aria-expanded="false">笔记与报告</button>
+      <div class="sb-group-body" id="navDocuments" data-nav-group="documents" hidden>
+        <button class="nav-item" data-act="goto" data-view="inbox"><span class="nav-l">📥 <span>收集箱与笔记</span></span><span class="badge" id="bd-inbox">0</span></button>
+        <button class="nav-item" data-act="goto" data-view="reports"><span class="nav-l">📑 <span>报告中心</span></span></button>
+        <button class="nav-item" data-act="goto" data-view="ai"><span class="nav-l">✦ <span>文档助手</span></span></button>
+      </div>
+      <button class="sb-grp" data-act="toggle-nav-group" data-group="review" aria-controls="navReview" aria-expanded="false">习惯与回顾</button>
+      <div class="sb-group-body" id="navReview" data-nav-group="review" hidden>
+        <button class="nav-item" data-act="goto" data-view="habits"><span class="nav-l">🔥 <span>习惯打卡</span></span><span class="badge" id="bd-habits">0</span></button>
+        <button class="nav-item" data-act="goto" data-view="goals"><span class="nav-l">🎯 <span>目标拆解</span></span></button>
+        <button class="nav-item" data-act="goto" data-view="review"><span class="nav-l">📝 <span>工作回顾</span></span></button>
+        <button class="nav-item" data-act="goto" data-view="analytics"><span class="nav-l">📊 <span>复盘与统计</span></span></button>
+      </div>
+      <button class="nav-item" data-act="goto" data-view="migrate"><span class="nav-l">⚙️ <span>设置与数据</span></span></button>
+      <button class="sb-grp" data-act="toggle-nav-group" data-group="projects" aria-controls="navProjects" aria-expanded="false">我的项目</button>
+      <div class="sb-group-body" id="navProjects" data-nav-group="projects" hidden>
+        <div id="sbProjects"></div>
+        <button class="sb-proj-row" data-act="new-project">＋ 新建项目</button>
+      </div>
     </nav>
     <div class="sb-foot">
       <span id="sbModeTag">本地模式</span>
@@ -544,6 +600,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="tb-sub" id="tbSub"></div>
       </div>
       <div class="tb-right">
+        <button class="btn btn-sm" id="topCaptureBtn" data-act="open-capture" title="随手记临时任务或灵感" aria-label="随手记"><span class="capture-icon" aria-hidden="true">✎</span><span class="capture-label">随手记</span></button>
         <div class="search-box">
           <span class="search-ico">🔍</span>
           <input id="globalSearch" type="search" aria-label="全局搜索" aria-controls="searchResults" autocomplete="off" placeholder="搜索工作台" />
@@ -585,6 +642,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
 <div id="petMenu" class="pet-menu" role="dialog" aria-labelledby="petMenuTitle" hidden></div>
 
 <div class="modal-layer" id="modalLayer"></div>
+<div class="schedule-alerts" id="scheduleAlerts" aria-live="polite" aria-label="日程提醒"></div>
 <div class="toast-wrap" id="toastWrap" role="status"></div>
 
 <script>
@@ -659,7 +717,7 @@ var POMO_BREAK = 5 * 60;
 var TL_START = 8;
 var TL_END = 21;
 var TL_H = 42;
-var APP_VERSION = '2.7.9';
+var APP_VERSION = '2.7.12';
 var DESKTOP = document.documentElement.dataset.desktop === 'tauri' && !!window.__TAURI__?.core?.invoke;
 var STORE_KEY = 'flowdesk.v1';
 function desktopInvoke(command,args){
@@ -674,6 +732,9 @@ function nativeFolder(folder){
 var WP_KEY = 'flowdesk.wp';
 
 var TASK_STATUS = {todo:'待办',in_progress:'进行中',done:'已完成'};
+var PROJECT_STATUS = {planned:'计划中',active:'进行中',paused:'已暂停',done:'已完成'};
+var NAV_GROUP_DEFAULTS = {work:true,documents:false,review:false,projects:false};
+var TOP_TASK_LIMIT = 3;
 var QUAD = {
   q1: { label:'P1 重要紧急', cls:'tag-q1' },
   q2: { label:'P2 重要不紧急', cls:'tag-q2' },
@@ -780,13 +841,28 @@ function normalizeState(o){
   o.notes.forEach(function(note){
     if(note.original != null && !validNoteOriginal(note.original)) throw new Error('备份中的笔记原件无效');
   });
-  var projectIds = new Set(o.projects.map(function(p){
+  var projects = new Map(o.projects.map(function(p){
     p.color = oneOf(p.color, Object.keys(ST_COLORS), 'indigo');
-    return p.id;
+    p.status = oneOf(p.status,Object.keys(PROJECT_STATUS),'active');
+    p.desc = typeof p.desc === 'string' ? p.desc : '';
+    p.startDate = isDate(p.startDate) ? p.startDate : '';
+    p.dueDate = isDate(p.dueDate) && (!p.startDate || p.dueDate >= p.startDate) ? p.dueDate : '';
+    var ids = new Set();
+    p.milestones = (Array.isArray(p.milestones) ? p.milestones : []).filter(function(m){
+      if(!plainObject(m) || typeof m.id !== 'string' || !m.id || ids.has(m.id) || typeof m.title !== 'string') return false;
+      ids.add(m.id);
+      m.due = isDate(m.due) ? m.due : '';
+      m.desc = typeof m.desc === 'string' ? m.desc : '';
+      m.done = m.done === true;
+      return true;
+    });
+    return [p.id,p];
   }));
   var topCount = 0;
   o.tasks.forEach(function(t){
-    t.projectId = projectIds.has(t.projectId) ? t.projectId : '';
+    var project = projects.get(t.projectId);
+    t.projectId = project ? t.projectId : '';
+    t.milestoneId = project?.milestones.some(function(m){return m.id === t.milestoneId;}) ? t.milestoneId : '';
     t.priority = oneOf(t.priority, Object.keys(QUAD), 'q2');
     t.status = oneOf(t.status, Object.keys(TASK_STATUS), 'todo');
     t.desc = typeof t.desc === 'string' ? t.desc : '';
@@ -798,7 +874,7 @@ function normalizeState(o){
     t.pomosDone = numberAtLeast(t.pomosDone, 0, 0);
     // Older builds stored focus flags without a day. Keep unfinished selections on upgrade.
     t.focusDate = isDate(t.focusDate) ? t.focusDate : ((t.isToday || t.isTop3) && (t.status !== 'done' || t.doneAt === TODAY_STR) ? TODAY_STR : '');
-    if(t.isTop3 && t.focusDate === TODAY_STR && ++topCount > 3) t.isTop3 = false;
+    if(t.isTop3 && t.focusDate === TODAY_STR && ++topCount > TOP_TASK_LIMIT) t.isTop3 = false;
     t.subtasks = Array.isArray(t.subtasks) ? t.subtasks.filter(function(entry){ return plainObject(entry) && typeof entry.text === 'string'; }) : [];
   });
   o.schedules.forEach(function(s){
@@ -854,10 +930,20 @@ function normalizeState(o){
   o.reportTemplates = normalizeReportTemplates(o.reportTemplates);
   var remind = settings.remind = plainObject(settings.remind) ? settings.remind : {};
   remind.on = remind.on !== false;
+  remind.scheduleOn = remind.scheduleOn !== false;
   remind.hour = clamp(numberAtLeast(remind.hour, 0, 18), 0, 23);
 
   var ui = o.ui = plainObject(o.ui) ? o.ui : {};
   ui.view = oneOf(ui.view, Object.keys(VIEW_META), 'lobby');
+  var navGroups = plainObject(ui.navGroups) ? ui.navGroups : {};
+  ui.navGroups = Object.fromEntries(Object.entries(NAV_GROUP_DEFAULTS).map(function([group,visible]){
+    return [group,typeof navGroups[group] === 'boolean' ? navGroups[group] : visible];
+  }));
+  var selectedProject = projects.get(ui.projectId);
+  ui.projectId = selectedProject?.id || '';
+  ui.projectMilestone = selectedProject?.milestones.some(function(m){return m.id === ui.projectMilestone;}) ? ui.projectMilestone : '';
+  ui.projectStatus = oneOf(ui.projectStatus,['all',...Object.keys(PROJECT_STATUS)],'all');
+  ui.projectTaskView = oneOf(ui.projectTaskView,['board','list'],'board');
   ui.lobbyMode = oneOf(ui.lobbyMode, ['day','week'], 'day');
   var lobbyCards = plainObject(ui.lobbyCards) ? ui.lobbyCards : {};
   ui.lobbyCards = Object.fromEntries(Object.keys(LOBBY_CARDS).map(function(key){
@@ -869,7 +955,7 @@ function normalizeState(o){
   ui.reportMode = oneOf(ui.reportMode, Object.keys(REPORT_TYPES), 'week');
   ui.reportDate = isDate(ui.reportDate) ? ui.reportDate : '';
   ui.reportAuthor = typeof ui.reportAuthor === 'string' ? ui.reportAuthor.slice(0,80) : '';
-  ui.filterProject = projectIds.has(ui.filterProject) || ui.filterProject === 'unassigned' ? ui.filterProject : 'all';
+  ui.filterProject = projects.has(ui.filterProject) || ui.filterProject === 'unassigned' ? ui.filterProject : 'all';
   ui.filterQuad = oneOf(ui.filterQuad, Object.keys(QUAD), 'all');
   if(isDate(ui.todayRef) && ui.todayRef !== TODAY_STR){
     if(ui.activeDate === ui.todayRef) ui.activeDate = TODAY_STR;
@@ -1344,7 +1430,7 @@ function byId(arr, id){
 }
 function taskDoneDate(t){ return t.doneAt || t.due || ''; }
 function addTask(fields){
-  var task = Object.assign({id:uid('t'),desc:'',result:'',projectId:'',priority:'q2',status:'todo',due:'',doneAt:'',pomosEst:1,pomosDone:0,focusDate:'',isToday:false,isTop3:false,subtasks:[]},fields);
+  var task = Object.assign({id:uid('t'),desc:'',result:'',projectId:'',milestoneId:'',priority:'q2',status:'todo',due:'',doneAt:'',pomosEst:1,pomosDone:0,focusDate:'',isToday:false,isTop3:false,subtasks:[]},fields);
   S.tasks.unshift(task);
   return task;
 }
@@ -1365,6 +1451,9 @@ function todayTasks(){
 }
 function isTop3(t){ return !!t.isTop3 && t.focusDate === TODAY_STR; }
 function top3Tasks(){ return S.tasks.filter(isTop3); }
+function hasTop3Slot(exceptId){
+  return top3Tasks().filter(function(t){ return t.id !== exceptId; }).length < TOP_TASK_LIMIT;
+}
 function schedulesOn(date, source){
   return (source || S.schedules).flatMap(function(s){
     if(!s.date || date < s.date) return [];
@@ -1568,6 +1657,7 @@ function subtasksHTML(t, dayAttr){
 var taskDetailsSerial = 0;
 function taskRowHTML(t, taskDay, view){
   var proj = byId(S.projects, t.projectId);
+  var milestone = proj && t.milestoneId ? byId(proj.milestones,t.milestoneId) : null;
   var q = QUAD[t.priority] || QUAD.q2;
   var done = t.status === 'done';
   var id = esc(t.id);
@@ -1591,6 +1681,7 @@ function taskRowHTML(t, taskDay, view){
   if(isTop3(t)) h += '<span class="tag" style="background:var(--indigo);color:var(--on-accent)">TOP 3</span>';
   h += '<span class="tag ' + q.cls + '">' + q.label + '</span>';
   if(proj) h += '<span><span class="dot" style="background:' + (ST_COLORS[proj.color]||'var(--indigo)') + ';margin-right:4px"></span>' + esc(proj.name) + '</span>';
+  if(milestone) h += '<span>里程碑 · ' + esc(milestone.title) + '</span>';
   if(t.due) h += '<span>📅 ' + esc(t.due) + '</span>';
   if(!dayAttr && view !== 'week') h += '<span>🍅 ' + (t.pomosDone || 0) + '/' + (t.pomosEst || 1) + '</span>';
   h += '</div>';
@@ -1714,10 +1805,8 @@ function lobbyCardOptions(){
 function setLobbyCard(key,state,fromMenu){
   if(!Object.hasOwn(LOBBY_CARDS,key) || !['open','collapsed','hidden'].includes(state)) return;
   if(S.ui.lobbyCards[key] !== state){
-    var draft = $('#quickInput').value;
     S.ui.lobbyCards[key] = state;
     save(); renderCurrent();
-    $('#quickInput').value = draft;
   }
   var options = $('#lobbyOptions');
   options.open = false;
@@ -1822,6 +1911,11 @@ function firstTaskHTML(){
   return '<section class="first-task" aria-label="开始创建任务"><div><h2>还没有任务</h2><p>添加第一项任务，开始安排工作。</p></div><button class="btn btn-pri" data-act="new-task">+ 新建任务</button></section>';
 }
 
+function quickCaptureButtons(inputId){
+  return '<button class="btn btn-pri btn-sm" data-act="quick-add" data-capture-input="' + inputId + '" title="默认加入今日任务">+ 临时任务</button>' +
+    '<button class="btn btn-sm" data-act="quick-idea" data-capture-input="' + inputId + '" title="存入灵感收集箱（Ctrl+Enter）">记灵感</button>';
+}
+
 var lobbyWidthObserver;
 function bindLobbySplitter(grid){
   var agenda = $('.lobby-agenda',grid);
@@ -1900,7 +1994,7 @@ function renderLobby(){
   var week = S.ui.lobbyCards.week === 'open';
   var both = month && week;
   var calendars = (month ? miniCalHTML() : '') + (week ? weekRhythmHTML() : '');
-  var h = firstTaskHTML() + '<div class="lobby-tools"><div class="quick-bar"><input id="quickInput" type="text" placeholder="短语法快速录入：如「准备读书活动提纲 @明天 #示例项目 50m !!」按 Enter 创建…" /><button class="btn btn-pri" data-act="quick-add">快速创建</button></div>' + lobbyCardOptions() + '</div>';
+  var h = firstTaskHTML() + '<div class="lobby-tools"><div class="quick-bar" role="group" aria-label="随手记"><input id="quickInput" type="text" aria-label="快速记录临时任务或灵感" placeholder="写下临时任务或灵感…" title="Enter 新建任务，Ctrl+Enter 记灵感。任务支持 @明天、#项目、50m 和 !!" /><div class="quick-actions">' + quickCaptureButtons('quickInput') + '</div></div>' + lobbyCardOptions() + '</div>';
   h += '<div class="lobby3' + (both?' lobby-three':'') + '">';
   if(both) h += '<div class="vstack lobby-left-pair">' + calendars + '</div>';
   var agenda = '<div class="card"><div class="card-head"><h2>🗓️ 日程与时间轴 (' + dateLabel(S.ui.activeDate) + ')</h2><div class="hstack"><div class="segmented"><button class="' + (S.ui.lobbyMode==='day'?'active':'') + '" data-act="lobby-mode" data-mode="day">当天详情</button><button class="' + (S.ui.lobbyMode==='week'?'active':'') + '" data-act="lobby-mode" data-mode="week">一周全景</button></div><button class="btn btn-xs btn-pri" data-act="new-schedule" data-date="' + S.ui.activeDate + '">+ 日程</button></div></div><div class="card-body">';
@@ -1927,8 +2021,8 @@ function renderLobby(){
   agenda += cleanupCardHTML();
   var focus = miniPomoHTML() + (both ? '' : calendars);
   var top3 = top3Tasks();
-  focus += '<div class="card"><div class="card-head"><h3>🔥 今日核心三件事</h3><span class="sub">' + top3.filter(function(t){return t.status==='done';}).length + '/' + top3.length + '</span></div><div class="card-body">';
-  focus += top3.length ? top3.map(taskRowHTML).join('') : emptyHTML('尚未设置核心三件事');
+  focus += '<div class="card" id="lobbyCoreTasks"><div class="card-head"><h3>🔥 今日核心三件事</h3><div class="hstack"><span class="sub" title="完成数 / 已选数">' + top3.filter(function(t){return t.status==='done';}).length + '/' + top3.length + '</span><button class="btn btn-xs ' + (top3.length<TOP_TASK_LIMIT?'btn-pri':'') + '" data-act="manage-top3">' + (top3.length<TOP_TASK_LIMIT?'+ 添加':'管理') + '</button></div></div><div class="card-body">';
+  focus += top3.length ? top3.map(taskRowHTML).join('') : emptyHTML('尚未设置核心三件事','可新建一项，或从已有任务选入。');
   focus += '</div></div>';
   h += '<div class="vstack lobby-agenda" id="lobbyAgendaColumn">' + agenda + '</div>';
   h += '<div class="lobby-splitter" role="separator" tabindex="0" aria-orientation="vertical" aria-label="调整任务栏宽度" aria-controls="lobbyAgendaColumn" title="拖动调整栏宽，双击恢复默认"></div>';
@@ -1971,6 +2065,14 @@ function renderToday(){
 }
 
 /* 12. 任务与四象限 */
+function taskBoardHTML(list){
+  return '<div class="kanban">' + Object.entries(TASK_STATUS).map(function([status,label]){
+    var tasks = list.filter(function(t){return t.status === status;});
+    return '<div class="kb-col" data-task-status="' + status + '"><div class="kb-head"><span>' + label + '</span><span>' + tasks.length + '</span></div>' +
+      (tasks.length ? tasks.map(function(t){return taskRowHTML(t,'','board');}).join('') : emptyHTML('空列')) + '</div>';
+  }).join('') + '</div>';
+}
+
 function renderTasks(){
   if(!S.tasks.length){
     $('#tasksRoot').innerHTML = firstTaskHTML();
@@ -1995,16 +2097,7 @@ function renderTasks(){
   if(S.ui.taskView === 'list'){
     h += '<div class="tasks-two-col">' + (list.length ? list.map(taskRowHTML).join('') : emptyHTML('没有匹配的任务')) + '</div>';
   }else if(S.ui.taskView === 'board'){
-    var cols = [{k:'todo',t:'待办'},{k:'in_progress',t:'进行中'},{k:'done',t:'已完成'}];
-    h += '<div class="kanban">';
-    cols.forEach(function(col){
-      var ct = list.filter(function(t){ return t.status === col.k; });
-      h += '<div class="kb-col"><div class="kb-head"><span>' + col.t + '</span><span>' + ct.length + '</span></div>';
-      h += ct.map(function(t){return taskRowHTML(t, '', 'board');}).join('');
-      if(!ct.length) h += emptyHTML('空列');
-      h += '</div>';
-    });
-    h += '</div>';
+    h += taskBoardHTML(list);
   }else{
     h += '<div class="matrix">';
     ['q1','q2','q3','q4'].forEach(function(qk){
@@ -2019,22 +2112,104 @@ function renderTasks(){
 }
 
 /* 13. 项目空间 */
-function renderProjects(){
-  var h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><span style="color:var(--text-3);font-size:13px">按领域管理长期目标与任务进度</span><button class="btn btn-pri btn-sm" data-act="new-project">+ 新建项目</button></div>';
-  h += '<div class="grid-eq-2">';
-  S.projects.forEach(function(p){
-    var pts = S.tasks.filter(function(t){ return t.projectId === p.id; });
-    var done = pts.filter(function(t){ return t.status === 'done'; }).length;
-    var pct = pts.length ? Math.round(done/pts.length*100) : 0;
-    h += '<div class="card"><div class="card-body">';
-    h += '<div style="display:flex;justify-content:space-between;align-items:center"><h3 style="display:flex;align-items:center;gap:8px"><span class="dot" style="background:' + (ST_COLORS[p.color]||'var(--indigo)') + '"></span>' + esc(p.name) + '</h3><div class="hstack"><span class="badge">' + done + '/' + pts.length + '</span><button class="btn btn-xs" data-act="del-project" data-id="' + esc(p.id) + '">×</button></div></div>';
-    h += '<p style="font-size:12.5px;color:var(--text-3);margin:8px 0 12px">' + esc(p.desc || '暂无描述') + '</p>';
-    h += '<div class="wk-bar-bg" style="height:7px;margin-bottom:10px"><div class="wk-bar-fill" style="width:' + pct + '%;background:' + (ST_COLORS[p.color]||'var(--indigo)') + '"></div></div>';
-    h += '<button class="btn btn-xs" data-act="goto-project" data-id="' + esc(p.id) + '">查看项目任务 →</button>';
-    h += '</div></div>';
+function projectStatusHTML(project){
+  var overdue = project.status !== 'done' && project.dueDate && project.dueDate < TODAY_STR;
+  return '<span class="tag project-status ' + project.status + '">' + PROJECT_STATUS[project.status] + '</span>' +
+    (overdue ? '<span class="tag project-late">已逾期</span>' : '');
+}
+
+function projectProgressHTML(tasks,color){
+  var done = tasks.filter(function(t){return t.status === 'done';}).length;
+  var percent = tasks.length ? Math.round(100*done/tasks.length) : 0;
+  return '<div class="project-progress"><div><span>任务完成 ' + done + '/' + tasks.length + '</span><b>' + percent + '%</b></div>' +
+    '<div class="wk-bar-bg" role="progressbar" aria-label="任务完成进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + percent + '"><div class="wk-bar-fill" style="width:' + percent + '%;background:' + color + '"></div></div></div>';
+}
+
+function projectMilestones(project){
+  return [...project.milestones].sort(function(a,b){return (a.due || '9999-99-99').localeCompare(b.due || '9999-99-99');});
+}
+
+function groupProjectTasks(tasks,key){
+  var groups = new Map();
+  tasks.forEach(function(task){
+    var list = groups.get(task[key]);
+    if(list) list.push(task);
+    else groups.set(task[key],[task]);
   });
-  h += '</div>';
-  $('#projectsRoot').innerHTML = h;
+  return groups;
+}
+
+function projectOverviewHTML(){
+  var filter = S.ui.projectStatus;
+  var h = '<div class="project-toolbar"><div class="hstack"><h2>项目一览</h2><select class="btn btn-sm" id="projectStatusFilter" aria-label="按项目状态筛选"><option value="all">全部状态</option>' +
+    Object.entries(PROJECT_STATUS).map(function([key,label]){
+      return '<option value="' + key + '"' + (key===filter?' selected':'') + '>' + label + '</option>';
+    }).join('') + '</select></div><button class="btn btn-pri btn-sm" data-act="new-project">+ 新建项目</button></div>';
+  var list = S.projects.filter(function(p){return filter === 'all' || p.status === filter;});
+  if(!list.length) return h + '<div class="card">' + emptyHTML(S.projects.length?'没有符合此状态的项目':'还没有项目') + '</div>';
+  var tasksByProject = groupProjectTasks(S.tasks,'projectId');
+  return h + '<div class="project-cards">' + list.map(function(p){
+    var id = esc(p.id), color = ST_COLORS[p.color];
+    var next = projectMilestones(p).find(function(m){return !m.done;});
+    return '<section class="card"><div class="card-body"><div class="project-toolbar" style="margin:0"><h3 class="project-title"><span class="dot" style="background:' + color + '"></span><button data-act="goto-project" data-id="' + id + '">' + esc(p.name) + '</button></h3>' +
+      '<div class="hstack">' + projectStatusHTML(p) + '</div></div>' +
+      (p.desc ? '<p class="project-description">' + esc(p.desc) + '</p>' : '') +
+      '<p class="storage-detail">' + (p.dueDate?'截止 ' + esc(p.dueDate):'未设截止日') + '</p>' +
+      projectProgressHTML(tasksByProject.get(p.id) || [],color) +
+      (next?'<p class="project-description">下一里程碑 · ' + esc(next.title) + (next.due?' · ' + esc(next.due):'') + '</p>':'') +
+      '<div><button class="btn btn-sm" data-act="goto-project" data-id="' + id + '">打开项目 →</button></div></div></section>';
+  }).join('') + '</div>';
+}
+
+function projectMilestoneRowsHTML(project,tasks){
+  var grouped = groupProjectTasks(tasks,'milestoneId');
+  return projectMilestones(project).map(function(m){
+    var id = esc(m.id), linked = grouped.get(m.id) || [];
+    var selected = S.ui.projectMilestone === m.id;
+    var status = m.done ? '已达成' : (m.due && m.due < TODAY_STR ? '已逾期' : '待达成');
+    var cls = m.done ? 'project-status done' : (status === '已逾期' ? 'project-late' : 'project-status');
+    return '<div class="project-milestone-row' + (selected?' active':'') + '"><div class="project-milestone-info"><div class="hstack"><strong>' +
+      esc(m.title) + '</strong><span class="tag ' + cls + '">' + status + '</span></div><div class="storage-detail">' +
+      (m.due?'截止 ' + esc(m.due):'未设截止日') + ' · 任务 ' + linked.filter(function(t){return t.status === 'done';}).length + '/' + linked.length + '</div>' +
+      (m.desc ? '<p class="project-description">' + esc(m.desc) + '</p>' : '') + '</div><div class="hstack">' +
+      '<button class="btn btn-xs' + (selected?' btn-pri':'') + '" data-act="filter-milestone" data-id="' + id + '" aria-pressed="' + selected + '">查看任务</button>' +
+      '<button class="btn btn-xs" data-act="toggle-milestone" data-id="' + id + '">' + (m.done?'重新打开':'标为达成') + '</button>' +
+      '<button class="btn btn-xs" data-act="edit-milestone" data-id="' + id + '">编辑</button></div></div>';
+  }).join('');
+}
+
+function projectDetailHTML(project){
+  var id = esc(project.id), tasks = S.tasks.filter(function(t){return t.projectId === project.id;});
+  var marker = byId(project.milestones,S.ui.projectMilestone);
+  var shown = marker ? tasks.filter(function(t){return t.milestoneId === marker.id;}) : tasks;
+  var overdue = tasks.filter(function(t){return t.status !== 'done' && t.due && t.due < TODAY_STR;}).length;
+  var board = S.ui.projectTaskView === 'board';
+  var color = ST_COLORS[project.color];
+  var h = '<div class="vstack project-space"><div><button class="btn btn-sm" data-act="project-overview">← 项目一览</button></div>';
+  h += '<section class="card"><div class="card-body project-summary"><div class="project-toolbar"><div class="hstack"><h2 class="project-title"><span class="dot" style="background:' + color + '"></span>' + esc(project.name) +
+    '</h2>' + projectStatusHTML(project) + '</div><button class="btn btn-sm" data-act="edit-project" data-id="' + id + '">编辑项目</button></div>';
+  if(project.desc) h += '<p class="project-description">' + esc(project.desc) + '</p>';
+  h += '<div class="hstack storage-detail"><span>' + (project.startDate?'开始 ' + esc(project.startDate):'未设开始日期') + '</span><span>' +
+    (project.dueDate?'截止 ' + esc(project.dueDate):'未设截止日期') + '</span>' + (overdue?'<span class="tag project-late">逾期任务 ' + overdue + ' 项</span>':'') + '</div>';
+  h += projectProgressHTML(tasks,color) + '</div></section>';
+  h += '<section class="card"><div class="card-head"><h3>里程碑</h3><div class="hstack"><span class="sub">已达成 ' + project.milestones.filter(function(m){return m.done;}).length + '/' + project.milestones.length +
+    '</span><button class="btn btn-xs btn-pri" data-act="edit-milestone">+ 里程碑</button></div></div><div class="card-body project-milestones">' +
+    (project.milestones.length ? projectMilestoneRowsHTML(project,tasks) : emptyHTML('还没有里程碑','添加交付节点，再把相关任务归到该里程碑。')) + '</div></section>';
+  h += '<section class="card project-tasks" id="projectTaskSection"><div class="card-head"><h3>项目任务 <span class="sub">' + shown.length + ' 项</span></h3><div class="hstack">';
+  if(project.milestones.length){
+    h += '<select class="btn btn-sm" id="projectMilestoneFilter" aria-label="按里程碑筛选任务"><option value="">全部里程碑</option>' +
+      projectMilestones(project).map(function(m){return '<option value="' + esc(m.id) + '"' + (m===marker?' selected':'') + '>' + esc(m.title) + '</option>';}).join('') + '</select>';
+  }
+  h += '<div class="segmented" role="group" aria-label="项目任务视图"><button class="' + (board?'active':'') + '" aria-pressed="' + board + '" data-act="project-task-view" data-v="board">看板</button>' +
+    '<button class="' + (board?'':'active') + '" aria-pressed="' + !board + '" data-act="project-task-view" data-v="list">列表</button></div>' +
+    '<button class="btn btn-xs" data-act="project-all-tasks" data-id="' + id + '">四象限</button><button class="btn btn-xs btn-pri" data-act="new-task" data-project-id="' + id + '" data-milestone-id="' + esc(marker?.id || '') + '">+ 任务</button></div></div><div class="card-body">';
+  h += shown.length ? (board ? taskBoardHTML(shown) : shown.map(taskRowHTML).join('')) : emptyHTML(marker?'该里程碑暂无任务':'项目暂无任务');
+  return h + '</div></section></div>';
+}
+
+function renderProjects(){
+  var project = byId(S.projects,S.ui.projectId);
+  $('#projectsRoot').innerHTML = project ? projectDetailHTML(project) : projectOverviewHTML();
 }
 
 /* 14. 收集箱与笔记 */
@@ -2043,7 +2218,7 @@ function renderInbox(){
   h += '<div class="card"><div class="card-head"><h3>📥 GTD 灵感收集箱</h3><span class="sub">' + S.inbox.length + ' 条</span></div><div class="card-body">';
   h += '<div class="hstack" style="margin-bottom:12px"><input id="inboxInput" type="text" placeholder="记下临时想法…" style="flex:1;padding:7px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg)" /><button class="btn btn-pri btn-sm" data-act="add-inbox">记录</button></div>';
   h += S.inbox.length ? S.inbox.map(function(it){
-    return '<div class="task-row"><div><div style="font-size:13px">' + esc(it.text) + '</div><div style="font-size:11px;color:var(--text-4)">' + esc(it.createdAt) + '</div></div><div class="hstack"><button class="btn btn-xs btn-pri" data-act="inbox-to-task" data-id="' + esc(it.id) + '">转任务</button><button class="btn btn-xs" data-act="del-inbox" data-id="' + esc(it.id) + '">×</button></div></div>';
+    return '<div class="task-row"><div class="inbox-text">' + esc(it.text) + '<div style="font-size:11px;color:var(--text-4)">' + esc(it.createdAt) + '</div></div><div class="hstack"><button class="btn btn-xs btn-pri" data-act="inbox-to-task" data-id="' + esc(it.id) + '">转任务</button><button class="btn btn-xs" data-act="del-inbox" data-id="' + esc(it.id) + '">×</button></div></div>';
   }).join('') : emptyHTML('收集箱已清空');
   h += '</div></div>';
 
@@ -2260,6 +2435,7 @@ function renderMigrate(){
     Array.from({length:24}, function(_, hour){return '<option value="' + hour + '"' + (hour===S.settings.remind.hour?' selected':'') + '>' + pad(hour) + ':00</option>';}).join('') +
     '</select><button class="btn btn-sm ' + (S.settings.remind.on?'btn-pri':'') + '" data-act="remind-on">' + (S.settings.remind.on?'已开启':'已关闭') + '</button></div>';
   h += '<div class="hstack"><button class="btn btn-xs" data-act="remind-now">立即预览未完成提醒</button><button class="btn btn-xs" id="petSettingsButton" data-act="pet-menu" aria-haspopup="dialog" aria-controls="petMenu" aria-expanded="false">宠物菜单</button></div>';
+  h += scheduleReminderSettingsHTML();
   h += '</div></div>';
 
   h += '<div class="card"><div class="card-head"><h3>大模型</h3><div class="hstack"><button class="btn btn-sm" data-act="ai-config">模型配置</button><button class="btn btn-sm" data-act="open-pet-assistant">打开宠物助手</button></div></div><div class="card-body storage-detail ai-connection">' + esc(aiConnectionLabel()) + '</div></div>';
@@ -2917,30 +3093,114 @@ function subtaskEditorRow(subtask){
     '<textarea class="subtask-detail" rows="2"' + OUTLINE_FIELD + ' aria-label="子任务完成记录" placeholder="完成记录（可选）">' + esc(subtask.detail || '') + '</textarea></div>';
 }
 
-function openTaskModal(id, date, taskDay){
+function top3PickerRow(task, selected, projectName){
+  var action = selected ? 'remove-top3' : 'select-top3';
+  var label = selected ? '移出' : '选入';
+  return '<div class="core-picker-row"><div><b>' + esc(task.title) + '</b><small>' + esc(projectName) +
+    (projectName?' · ':'') + TASK_STATUS[task.status] + (task.due?' · 截止 '+esc(task.due):'') + '</small></div>' +
+    '<button class="btn btn-xs' + (selected?'':' btn-pri') + '" data-act="' + action + '" data-id="' + esc(task.id) + '" aria-label="' + label + '：' + esc(task.title) + '">' + label + '</button></div>';
+}
+
+function renderTop3Choices(query){
+  var list = $('#top3Choices');
+  if(!list) return;
+  var projects = new Map(S.projects.map(function(p){ return [p.id,p.name]; }));
+  var search = query.trim().toLowerCase();
+  var choices = S.tasks.filter(function(t){
+    if(isTop3(t) || (t.status === 'done' && taskDoneDate(t) !== TODAY_STR)) return false;
+    var project = projects.get(t.projectId) || '';
+    return t.title.toLowerCase().includes(search) || project.toLowerCase().includes(search);
+  });
+  var visible = choices.slice(0,10);
+  list.innerHTML = visible.map(function(t){return top3PickerRow(t,false,projects.get(t.projectId) || '');}).join('') ||
+    emptyHTML(search?'没有匹配的任务':'暂无可选任务');
+  if(choices.length > visible.length) list.insertAdjacentHTML('beforeend','<p class="storage-detail">显示前 ' + visible.length + ' 项，共 ' + choices.length + ' 项。可按标题或项目筛选。</p>');
+}
+
+function openTop3Picker(query){
+  var chosen = top3Tasks();
+  var full = chosen.length >= TOP_TASK_LIMIT;
+  var h = '<div class="modal-head"><span>今日核心三件事</span><button data-act="close-modal" aria-label="关闭">×</button></div>';
+  h += '<div class="modal-body"><h3 class="core-picker-title">已选 ' + chosen.length + ' / ' + TOP_TASK_LIMIT + '</h3>';
+  if(chosen.length) h += '<div class="core-picker-list">' + chosen.map(function(t){
+    return top3PickerRow(t,true,byId(S.projects,t.projectId)?.name || '');
+  }).join('') + '</div>';
+  if(full){
+    h += '<p class="storage-detail">已选满三项。移出一项后可添加其他任务。</p>';
+  }else{
+    h += '<div class="fld"><label for="top3Search">从已有任务选入</label><input id="top3Search" type="search" value="' + esc(query || '') + '" placeholder="搜索任务标题或项目" /></div>';
+    h += '<div class="core-picker-list" id="top3Choices"></div>';
+  }
+  h += '</div><div class="modal-foot"><button class="btn" data-act="close-modal">关闭</button>';
+  if(!full) h += '<button class="btn btn-pri" data-act="new-top3">+ 新建核心任务</button>';
+  openModal(h + '</div>');
+  renderTop3Choices(query || '');
+}
+
+function openQuickCapture(){
+  openModal('<div class="modal-head"><span>随手记</span><button data-act="close-modal" aria-label="关闭">×</button></div>' +
+    '<div class="modal-body"><div class="fld"><label for="captureInput">临时任务或灵感</label><textarea id="captureInput" rows="4" placeholder="先记下来…"></textarea></div>' +
+    '<p class="storage-detail">临时任务默认加入今日任务。灵感先存入收集箱，需要跟进时可转成任务。</p></div>' +
+    '<div class="modal-foot"><button class="btn" data-act="close-modal">取消</button>' + quickCaptureButtons('captureInput') + '</div>');
+}
+
+function saveQuickCapture(input, asIdea){
+  var text = input?.value.trim();
+  if(!text){ input?.focus(); toast(asIdea?'请先输入灵感':'请先输入任务'); return; }
+  if(asIdea){
+    S.inbox.unshift({id:uid('i'),text:text,createdAt:TODAY_STR});
+  }else{
+    var lines = text.split(/\r?\n/);
+    var parsed = parseQuick(lines.shift());
+    if(parsed.error){ toast(parsed.error); input.focus(); return; }
+    addTask({title:parsed.title,desc:lines.join('\n').trimEnd(),projectId:parsed.projectId,priority:parsed.priority,
+      due:parsed.due,pomosEst:parsed.pomosEst,focusDate:parsed.isToday?TODAY_STR:'',isToday:parsed.isToday});
+  }
+  var inModal = input.id === 'captureInput';
+  input.value = '';
+  if(inModal) closeModal();
+  save(); renderCurrent();
+  if(!inModal) document.getElementById(input.id)?.focus();
+  toast(asIdea?'已记入「收集箱与笔记」':'临时任务已创建');
+}
+
+function renderTaskMilestoneOptions(selected){
+  var project = byId(S.projects,$('#mTaskProj').value);
+  var milestones = project ? projectMilestones(project) : [];
+  $('#mTaskMilestoneField').hidden = !milestones.length;
+  $('#mTaskMilestone').innerHTML = '<option value="">无里程碑</option>' + milestones.map(function(m){
+    return '<option value="' + esc(m.id) + '"' + (m.id===selected?' selected':'') + '>' + esc(m.title) + '</option>';
+  }).join('');
+}
+
+function openTaskModal(id, date, taskDay, coreDraft, projectId, milestoneId){
   var t = id ? byId(S.tasks, id) : null;
-  var project = t ? t.projectId : (isDate(taskDay) ? dayTaskFilter.project : S.ui.filterProject);
+  var project = t ? t.projectId : (projectId || (coreDraft?'':(isDate(taskDay)?dayTaskFilter.project:S.ui.filterProject)));
   var projOpts = S.projects.map(function(p){ return '<option value="' + esc(p.id) + '" ' + (project===p.id?'selected':'') + '>' + esc(p.name) + '</option>'; }).join('');
-  var h = '<div class="modal-head"><span>' + (t?'编辑任务':'新建任务') + '</span><button data-act="close-modal">×</button></div>';
+  var h = '<div class="modal-head"><span>' + (t?'编辑任务':(coreDraft?'新建核心任务':'新建任务')) + '</span><button data-act="close-modal">×</button></div>';
   var dayAttr = isDate(taskDay) ? ' data-task-day="' + taskDay + '"' : '';
   h += '<div class="modal-body">';
   h += '<div class="fld"><label>标题 *</label><input id="mTaskTitle" value="' + esc(t?t.title:'') + '" /></div>';
   h += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="fld"><label>项目</label><select id="mTaskProj"><option value="">无归属</option>' + projOpts + '</select></div>';
   h += '<div class="fld"><label>优先级</label><select id="mTaskQuad">' + ['q1','q2','q3','q4'].map(function(q){return '<option value="'+q+'" '+((t?t.priority:'q2')===q?'selected':'')+'>'+QUAD[q].label+'</option>';}).join('') + '</select></div></div>';
+  h += '<div class="fld" id="mTaskMilestoneField" hidden><label for="mTaskMilestone">所属里程碑</label><select id="mTaskMilestone"></select></div>';
   h += '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"><div class="fld"><label for="mTaskStatus">状态</label><select id="mTaskStatus">' + Object.entries(TASK_STATUS).map(function([key,label]){
     return '<option value="' + key + '"' + (t?.status===key?' selected':'') + '>' + label + '</option>';
   }).join('') + '</select></div>';
   h += '<div class="fld"><label>截止日</label><input id="mTaskDue" type="date" value="' + esc(t ? t.due : (date || TODAY_STR)) + '" /></div>';
   h += '<div class="fld"><label>预估番茄</label><input id="mTaskPomos" type="number" min="1" value="' + (t?t.pomosEst:2) + '" /></div></div>';
-  h += '<div class="hstack"><label style="font-size:12.5px"><input id="mTaskToday" type="checkbox" ' + ((t?t.focusDate===TODAY_STR:S.ui.view==='today')?'checked':'') + ' /> 加入今日聚焦</label><label style="font-size:12.5px"><input id="mTaskTop3" type="checkbox" ' + (t&&isTop3(t)?'checked':'') + ' /> 设为 Top 3</label></div>';
+  h += '<div class="hstack"><label style="font-size:12.5px"><input id="mTaskToday" type="checkbox" ' + ((t?t.focusDate===TODAY_STR:(coreDraft||S.ui.view==='today'))?'checked':'') + ' /> 加入今日聚焦</label><label style="font-size:12.5px"><input id="mTaskTop3" type="checkbox" ' + ((t?isTop3(t):coreDraft)?'checked':'') + ' /> 设为今日核心任务</label></div>';
   h += '<div class="fld"><label for="mTaskDesc">任务详情</label>' + OUTLINE_HINT + '<textarea id="mTaskDesc" rows="4"' + OUTLINE_FIELD + ' placeholder="要做什么、有哪些要求">' + esc(t?.desc || '') + '</textarea></div>';
   h += '<div class="fld"><label for="mTaskResult">完成记录</label><textarea id="mTaskResult" rows="3"' + OUTLINE_FIELD + ' placeholder="实际做了什么、产出了什么、还有哪些待办">' + esc(t?.result || '') + '</textarea></div>';
   h += '<div class="fld"><div class="day-task-toolbar"><b class="storage-detail">子任务</b><button class="btn btn-sm" id="mTaskAddSub" data-act="add-subtask-field">+ 子任务</button></div></div>';
   h += '<div class="fld subtask-editor" id="mTaskSubs">' + (t?.subtasks || []).map(subtaskEditorRow).join('') + '</div>';
   h += '</div><div class="modal-foot">';
   if(t) h += '<button class="btn btn-danger" data-act="del-modal-task" data-id="' + esc(t.id) + '"' + dayAttr + ' style="margin-right:auto">删除</button>';
-  h += '<button class="btn" data-act="' + (dayAttr?'day-tasks':'close-modal') + '" data-id="' + esc(id||'') + '"' + dayAttr + '>' + (dayAttr?'返回当天任务':'取消') + '</button><button class="btn btn-pri" data-act="save-task" data-id="' + esc(id||'') + '"' + dayAttr + '>保存</button></div>';
+  var backAction = dayAttr ? 'day-tasks' : (coreDraft ? 'manage-top3' : 'close-modal');
+  var backLabel = dayAttr ? '返回当天任务' : (coreDraft ? '返回核心任务' : '取消');
+  h += '<button class="btn" data-act="' + backAction + '" data-id="' + esc(id||'') + '"' + dayAttr + '>' + backLabel + '</button><button class="btn btn-pri" data-act="save-task" data-id="' + esc(id||'') + '"' + dayAttr + '>保存</button></div>';
   openModal(h);
+  renderTaskMilestoneOptions(t ? t.milestoneId : milestoneId);
 }
 
 function finishTaskChange(taskDay, taskId){
@@ -2977,12 +3237,37 @@ function openScheduleModal(id, defDate){
   if(s) ($('#mSchedOccurrenceNote') || $('#mSchedNote')).focus();
 }
 
-function openProjectModal(){
-  var h = '<div class="modal-head"><span>新建项目</span><button data-act="close-modal">×</button></div><div class="modal-body">';
-  h += '<div class="fld"><label>项目名称 *</label><input id="mProjName" /></div>';
-  h += '<div class="fld"><label>描述</label><input id="mProjDesc" /></div>';
-  h += '<div class="fld"><label>颜色</label><select id="mProjColor"><option value="indigo">靛蓝</option><option value="emerald">翡翠绿</option><option value="amber">琥珀</option><option value="rose">玫瑰</option><option value="sky">天蓝</option></select></div>';
-  h += '</div><div class="modal-foot"><button class="btn" data-act="close-modal">取消</button><button class="btn btn-pri" data-act="save-project">创建</button></div>';
+function openProjectModal(id){
+  var project = id ? byId(S.projects,id) : null;
+  if(id && !project) return;
+  var attr = ' data-id="' + esc(id || '') + '"';
+  var colors = {indigo:'靛蓝',emerald:'翡翠绿',amber:'琥珀',rose:'玫瑰',sky:'天蓝',violet:'紫罗兰'};
+  var h = '<div class="modal-head"><span>' + (project?'编辑项目':'新建项目') + '</span><button data-act="close-modal" aria-label="关闭">×</button></div><div class="modal-body">';
+  h += '<div class="fld"><label for="mProjName">项目名称 *</label><input id="mProjName" value="' + esc(project?.name || '') + '" /></div>';
+  h += '<div class="fld"><label for="mProjDesc">项目说明</label><textarea id="mProjDesc" rows="4" placeholder="目标、交付范围或当前情况">' + esc(project?.desc || '') + '</textarea></div>';
+  h += '<div class="grid-eq-2"><div class="fld"><label for="mProjStatus">项目状态</label><select id="mProjStatus">' + Object.entries(PROJECT_STATUS).map(function([key,label]){
+    return '<option value="' + key + '"' + ((project?.status || 'planned')===key?' selected':'') + '>' + label + '</option>';
+  }).join('') + '</select></div><div class="fld"><label for="mProjColor">颜色</label><select id="mProjColor">' + Object.entries(colors).map(function([key,label]){
+    return '<option value="' + key + '"' + ((project?.color || 'indigo')===key?' selected':'') + '>' + label + '</option>';
+  }).join('') + '</select></div></div>';
+  h += '<div class="grid-eq-2"><div class="fld"><label for="mProjStart">开始日期</label><input id="mProjStart" type="date" value="' + esc(project?.startDate || '') + '" /></div>' +
+    '<div class="fld"><label for="mProjDue">截止日期</label><input id="mProjDue" type="date" value="' + esc(project?.dueDate || '') + '" /></div></div></div><div class="modal-foot">';
+  if(project) h += '<button class="btn btn-danger" data-act="del-project"' + attr + ' style="margin-right:auto">删除项目</button>';
+  h += '<button class="btn" data-act="close-modal">取消</button><button class="btn btn-pri" data-act="save-project"' + attr + '>' + (project?'保存':'创建') + '</button></div>';
+  openModal(h);
+}
+
+function openMilestoneModal(project,id){
+  if(!project) return;
+  var milestone = id ? byId(project.milestones,id) : null;
+  if(id && !milestone) return;
+  var attr = ' data-id="' + esc(id || '') + '"';
+  var h = '<div class="modal-head"><span>' + (milestone?'编辑里程碑':'新建里程碑') + '</span><button data-act="close-modal" aria-label="关闭">×</button></div><div class="modal-body">';
+  h += '<div class="fld"><label for="mMilestoneTitle">里程碑名称 *</label><input id="mMilestoneTitle" value="' + esc(milestone?.title || '') + '" /></div>' +
+    '<div class="fld"><label for="mMilestoneDue">截止日期</label><input id="mMilestoneDue" type="date" value="' + esc(milestone?.due || '') + '" /></div>' +
+    '<div class="fld"><label for="mMilestoneDesc">交付说明</label><textarea id="mMilestoneDesc" rows="4" placeholder="需要交付什么、怎样算达成">' + esc(milestone?.desc || '') + '</textarea></div></div><div class="modal-foot">';
+  if(milestone) h += '<button class="btn btn-danger" data-act="del-milestone"' + attr + ' style="margin-right:auto">删除里程碑</button>';
+  h += '<button class="btn" data-act="close-modal">取消</button><button class="btn btn-pri" data-act="save-milestone"' + attr + '>保存</button></div>';
   openModal(h);
 }
 
@@ -3189,6 +3474,131 @@ function initPet(){
     placePet();
     save();
   });
+}
+
+var SCHEDULE_REMINDER_WINDOW = 15 * 60 * 1000;
+var SCHEDULE_REMINDER_KEY = 'flowdesk.scheduleReminderReceipts';
+var scheduleReminderReceipts = new Map();
+var scheduleReminderCheckPending = false;
+
+function browserNoticeAvailable(){
+  return window.isSecureContext && typeof window.Notification === 'function';
+}
+
+function scheduleReminderSettingsHTML(){
+  var on = S.settings.remind.scheduleOn;
+  var info = DESKTOP ? '保持应用运行即可接收 Windows 系统通知。' :
+    (!browserNoticeAvailable() ? '此页面会在工作台内显示提醒。' :
+      Notification.permission === 'granted' ? '当前页面已获准发送系统通知。' :
+      Notification.permission === 'denied' ? '可在浏览器的站点设置中允许系统通知。' : '允许浏览器通知后，切换到其他页面也可收到系统通知。');
+  return '<section class="schedule-reminder-settings"><div class="day-task-toolbar"><b>日程开始提醒</b><button class="btn btn-sm' +
+    (on?' btn-pri':'') + '" data-act="schedule-reminders" aria-pressed="' + on + '">' + (on?'已开启':'已关闭') + '</button></div>' +
+    '<p class="storage-detail">日程到点且未完成时提醒一次。' + info + '</p><div class="hstack">' +
+    (!DESKTOP && browserNoticeAvailable() && Notification.permission === 'default' ?
+      '<button class="btn btn-xs" data-act="allow-schedule-notices">允许系统通知</button>' : '') +
+    '<button class="btn btn-xs" data-act="test-schedule-notice">测试日程提醒</button></div></section>';
+}
+
+function startDueSchedules(now){
+  var earliest = now.getTime() - SCHEDULE_REMINDER_WINDOW;
+  var dates = new Set([dk(new Date(earliest)),dk(now)]);
+  return Array.from(dates).flatMap(function(date){
+    return schedulesOn(date).filter(function(s){
+      var startsAt = new Date(date + 'T' + s.start + ':00').getTime();
+      return !s.done && startsAt >= earliest && startsAt <= now.getTime();
+    });
+  });
+}
+
+function scheduleReminderKey(s){
+  return JSON.stringify([s.id,s.date,s.start]);
+}
+
+function scheduleAlertOccurrence(card){
+  if(!card) return null;
+  var s = byId(S.schedules,card.dataset.id);
+  var occurrence = s && schedulesOn(card.dataset.date,[s])[0];
+  return occurrence && !occurrence.done && occurrence.start === card.dataset.start ? occurrence : null;
+}
+
+function refreshScheduleAlerts(){
+  $$('#scheduleAlerts .schedule-alert').forEach(function(card){
+    var occurrence = S.settings.remind.scheduleOn && scheduleAlertOccurrence(card);
+    if(!occurrence){ card.remove(); return; }
+    $('p',card).textContent = occurrence.start + ' ' + occurrence.title;
+  });
+}
+
+function showScheduleAlert(s){
+  var card = document.createElement('article');
+  card.className = 'schedule-alert';
+  card.dataset.id = s.id;
+  card.dataset.date = s.date;
+  card.dataset.start = s.start;
+  card.innerHTML = '<div class="schedule-alert-heading"><span>日程已开始</span><button class="btn btn-xs" data-act="dismiss-schedule-alert" aria-label="关闭这条日程提醒">×</button></div>' +
+    '<p>' + esc(s.start + ' ' + s.title) + '</p><div class="hstack"><button class="btn btn-xs" data-act="open-schedule-alert">查看日程</button>' +
+    '<button class="btn btn-xs btn-pri" data-act="complete-schedule-alert">标记完成</button></div>';
+  var list = $('#scheduleAlerts');
+  list.prepend(card);
+  if(list.childElementCount > 20) list.lastElementChild.remove();
+}
+
+async function sendScheduleNotice(body,tag){
+  try{
+    if(DESKTOP) return await desktopInvoke('desktop_schedule_notice',{body:body});
+    if(!browserNoticeAvailable() || Notification.permission !== 'granted') return false;
+    var notification = new Notification('FlowDesk · 日程开始提醒',{body:body,tag:tag});
+    notification.onclick = function(){ window.focus(); notification.close(); };
+    return true;
+  }catch(_){ return false; }
+}
+
+function claimScheduleReminders(){
+  if(!S || Store.busy || !S.settings.remind.scheduleOn) return;
+  var now = new Date();
+  var due = startDueSchedules(now);
+  if(!due.length) return;
+  var cutoff = now.getTime() - 3 * 86400000;
+  try{
+    var saved = JSON.parse(localStorage.getItem(SCHEDULE_REMINDER_KEY) || '[]');
+    if(Array.isArray(saved)) saved.forEach(function(entry){
+      if(Array.isArray(entry) && typeof entry[0] === 'string' && Number.isFinite(entry[1]) && entry[1] >= cutoff){
+        scheduleReminderReceipts.set(entry[0],entry[1]);
+      }
+    });
+  }catch(_){}
+  scheduleReminderReceipts.forEach(function(time,key){if(time < cutoff) scheduleReminderReceipts.delete(key);});
+  var fresh = due.filter(function(s){
+    var key = scheduleReminderKey(s);
+    if(scheduleReminderReceipts.has(key)) return false;
+    scheduleReminderReceipts.set(key,now.getTime());
+    return true;
+  });
+  if(!fresh.length) return;
+  try{ localStorage.setItem(SCHEDULE_REMINDER_KEY,JSON.stringify(Array.from(scheduleReminderReceipts.entries()))); }catch(_){}
+  fresh.forEach(showScheduleAlert);
+  var first = fresh[0];
+  var body = first.start + ' ' + first.title + (fresh.length>1?' 等 ' + fresh.length + ' 项日程':'');
+  sendScheduleNotice(body,'flowdesk-schedule-' + scheduleReminderKey(first));
+}
+
+async function checkScheduleReminders(){
+  if(!S || Store.busy || !S.settings.remind.scheduleOn || !S.schedules.length || scheduleReminderCheckPending) return;
+  scheduleReminderCheckPending = true;
+  try{
+    if(!DESKTOP && navigator.locks) await navigator.locks.request(SCHEDULE_REMINDER_KEY,claimScheduleReminders);
+    else claimScheduleReminders();
+  }catch(_){
+    claimScheduleReminders();
+  }finally{
+    scheduleReminderCheckPending = false;
+  }
+}
+
+function setScheduleDone(schedule,occurrence,done){
+  if(schedule.repeat === 'none') schedule.done = done;
+  else (schedule.exceptions ||= {})[occurrence.date] = done;
+  save(); renderCurrent();
 }
 
 function reminderPayload(){
@@ -4408,7 +4818,7 @@ var VIEW_META = {
   lobby: ['工作台大厅','三栏全局视图 · 月历、本周日程与核心焦点'],
   today: ['今日聚焦','先推进核心三件事，配合番茄钟'],
   tasks: ['任务与四象限','列表、看板与艾森豪威尔矩阵'],
-  projects: ['项目空间','按领域聚合任务与阶段进度'],
+  projects: ['项目空间','项目进度、里程碑与任务看板'],
   inbox: ['收集箱与笔记','低摩擦捕捉灵感与工作备忘'],
   habits: ['习惯打卡','每日坚持与半年热力图'],
   goals: ['目标拆解','OKR 目标与关键结果追踪'],
@@ -4429,6 +4839,16 @@ function fixWeekBars(){
   });
 }
 
+function refreshNavGroups(){
+  $$('#sbNav [data-act="toggle-nav-group"]').forEach(function(button){
+    var panel = document.getElementById(button.getAttribute('aria-controls'));
+    var expanded = !!S.ui.navGroups[button.dataset.group];
+    panel.hidden = !expanded;
+    button.setAttribute('aria-expanded',String(expanded));
+    button.classList.toggle('has-active',!!$('[aria-current="page"]',panel));
+  });
+}
+
 function refreshChrome(){
   $$('.nav-item').forEach(function(btn){
     var active = btn.dataset.view === S.ui.view;
@@ -4445,11 +4865,14 @@ function refreshChrome(){
 
   var sp = $('#sbProjects');
   if(sp){
+    var pending = groupProjectTasks(S.tasks.filter(function(t){return t.status!=='done';}),'projectId');
     sp.innerHTML = S.projects.map(function(p){
-      var c = S.tasks.filter(function(t){return t.projectId===p.id && t.status!=='done';}).length;
-      return '<button class="sb-proj-row" data-act="goto-project" data-id="' + esc(p.id) + '"><span class="nav-l"><span class="dot" style="background:' + (ST_COLORS[p.color]||'var(--indigo)') + '"></span><span>' + esc(p.name) + '</span></span><span class="badge">' + c + '</span></button>';
+      var c = pending.get(p.id)?.length || 0;
+      var active = S.ui.view === 'projects' && S.ui.projectId === p.id;
+      return '<button class="sb-proj-row" data-act="goto-project" data-id="' + esc(p.id) + '"' + (active?' aria-current="page"':'') + '><span class="nav-l"><span class="dot" style="background:' + (ST_COLORS[p.color]||'var(--indigo)') + '"></span><span>' + esc(p.name) + '</span></span><span class="badge">' + c + '</span></button>';
     }).join('');
   }
+  refreshNavGroups();
   var m = VIEW_META[S.ui.view] || VIEW_META.lobby;
   $('#tbTitle').textContent = m[0];
   $('#tbSub').textContent = m[1];
@@ -4461,7 +4884,8 @@ function refreshChrome(){
 
 function renderCurrent(){
   var ae = document.activeElement, aid = ae && ae.id;
-  var draft = ['quickInput','inboxInput','newHabitName','impPasteArea'].includes(aid) ? ae.value : null;
+  var draft = ['inboxInput','newHabitName','impPasteArea'].includes(aid) ? ae.value : null;
+  var quickDraft = S.ui.view === 'lobby' ? $('#quickInput')?.value : null;
   var pos = null;
   try{ if(ae && ae.selectionStart != null) pos = ae.selectionStart; }catch(e){}
 
@@ -4469,7 +4893,10 @@ function renderCurrent(){
   var cur = $('#view-' + S.ui.view) || $('#view-lobby');
   cur.classList.add('active');
 
-  if(S.ui.view === 'lobby') renderLobby();
+  if(S.ui.view === 'lobby'){
+    renderLobby();
+    if(quickDraft != null) $('#quickInput').value = quickDraft;
+  }
   else if(S.ui.view === 'today') renderToday();
   else if(S.ui.view === 'tasks') renderTasks();
   else if(S.ui.view === 'projects') renderProjects();
@@ -4485,6 +4912,7 @@ function renderCurrent(){
   fixWeekBars();
   paintTimeMarker();
   refreshChrome();
+  refreshScheduleAlerts();
 
   if(aid){
     var el = document.getElementById(aid);
@@ -4498,6 +4926,8 @@ function renderCurrent(){
 
 function switchView(v){
   S.ui.view = Object.hasOwn(VIEW_META, v) ? v : 'lobby';
+  var group = $('#sbNav [data-view="' + S.ui.view + '"]')?.closest('[data-nav-group]')?.dataset.navGroup;
+  if(group) S.ui.navGroups[group] = true;
   document.body.classList.remove('sb-mobile-open');
   var bd = $('#sbBackdrop'); if(bd) bd.classList.remove('open');
   try{ history.replaceState(null, '', '#' + S.ui.view); }catch(e){}
@@ -4591,23 +5021,90 @@ document.addEventListener('click', function(e){
         if(!S.settings.petPosition) placePet();
       }
       break;
-    case 'goto': switchView(el.dataset.view); break;
+    case 'toggle-nav-group':
+      var navGroup = el.dataset.group;
+      if(Object.hasOwn(NAV_GROUP_DEFAULTS,navGroup)){
+        S.ui.navGroups[navGroup] = !S.ui.navGroups[navGroup];
+        refreshNavGroups();
+        save();
+      }
+      break;
+    case 'goto':
+      if(el.dataset.view === 'projects') S.ui.projectId = S.ui.projectMilestone = '';
+      switchView(el.dataset.view);
+      break;
     case 'lobby-card':
     case 'lobby-card-option': setLobbyCard(el.dataset.card,el.dataset.state,act==='lobby-card-option'); break;
     case 'goto-inbox': switchView('inbox'); break;
-    case 'goto-project': S.ui.filterProject = el.dataset.id || 'all'; S.ui.filterQuad = 'all'; switchView('tasks'); break;
-    case 'close-modal': closeModal(); break;
-    case 'quick-add':
-      var qi = $('#quickInput');
-      if(qi && qi.value.trim()){
-        var pq = parseQuick(qi.value);
-        if(pq.error){ toast(pq.error); return; }
-        addTask({ title:pq.title, desc:'短语法创建', projectId:pq.projectId, priority:pq.priority, due:pq.due, pomosEst:pq.pomosEst, focusDate:pq.isToday ? TODAY_STR : '', isToday:pq.isToday });
-        qi.value = ''; save(); renderCurrent(); toast('已创建：' + pq.title);
+    case 'goto-project':
+      if(byId(S.projects,el.dataset.id)){
+        if(S.ui.projectId !== el.dataset.id) S.ui.projectMilestone = '';
+        S.ui.projectId = el.dataset.id;
+        switchView('projects');
       }
       break;
+    case 'project-overview':
+      S.ui.projectId = S.ui.projectMilestone = '';
+      switchView('projects');
+      break;
+    case 'project-all-tasks':
+      S.ui.filterProject = el.dataset.id || 'all';
+      S.ui.filterQuad = 'all';
+      S.ui.taskView = 'matrix';
+      switchView('tasks');
+      break;
+    case 'project-task-view':
+      S.ui.projectTaskView = oneOf(el.dataset.v,['board','list'],'board');
+      save(); renderProjects();
+      $('#projectTaskSection [data-act="project-task-view"][aria-pressed="true"]')?.focus();
+      break;
+    case 'filter-milestone': {
+      const p = byId(S.projects,S.ui.projectId);
+      if(!p || !byId(p.milestones,el.dataset.id)) break;
+      S.ui.projectMilestone = S.ui.projectMilestone === el.dataset.id ? '' : el.dataset.id;
+      save(); renderProjects();
+      $('#projectMilestoneFilter')?.focus({preventScroll:true});
+      $('#projectTaskSection')?.scrollIntoView({block:'nearest'});
+      break;
+    }
+    case 'close-modal': closeModal(); break;
+    case 'open-capture': openQuickCapture(); break;
+    case 'quick-add':
+    case 'quick-idea':
+      saveQuickCapture(document.getElementById(el.dataset.captureInput),act==='quick-idea');
+      break;
+    case 'manage-top3': openTop3Picker(); break;
+    case 'new-top3':
+      if(hasTop3Slot()) openTaskModal(null,TODAY_STR,undefined,true);
+      else openTop3Picker();
+      break;
+    case 'select-top3':
+    case 'remove-top3':
+      var coreTask = byId(S.tasks,el.dataset.id);
+      var selectingCore = act === 'select-top3';
+      if(!coreTask || isTop3(coreTask) === selectingCore) return;
+      if(selectingCore && !hasTop3Slot()){
+        toast('今日已有三项核心任务，请先移出一项');
+        return;
+      }
+      coreTask.isTop3 = selectingCore;
+      if(selectingCore){
+        coreTask.focusDate = TODAY_STR;
+        coreTask.isToday = true;
+      }
+      var coreQuery = $('#top3Search')?.value || '';
+      save(); renderCurrent();
+      modalReturnFocus = $('#lobbyCoreTasks [data-act="manage-top3"]') || modalReturnFocus;
+      openTop3Picker(coreQuery);
+      break;
     case 'day-tasks': openDayTasks(el.dataset.taskDay,el.dataset.id); break;
-    case 'new-task': openTaskModal(null, el.dataset.date, el.dataset.taskDay); break;
+    case 'new-task': {
+      const projectOpen = S.ui.view === 'projects' && S.ui.projectId;
+      openTaskModal(null,el.dataset.date,el.dataset.taskDay,false,
+        el.dataset.projectId || (projectOpen?S.ui.projectId:''),
+        el.dataset.milestoneId ?? (projectOpen?S.ui.projectMilestone:''));
+      break;
+    }
     case 'edit-task': openTaskModal(el.dataset.id, undefined, el.dataset.taskDay); break;
     case 'toggle-task-details':
       var foldedTask = byId(S.tasks,el.dataset.id);
@@ -4648,7 +5145,7 @@ document.addEventListener('click', function(e){
       }
       var stVal = $('#mTaskStatus').value;
       var top = $('#mTaskTop3').checked;
-      if(top && top3Tasks().filter(function(task){return task.id !== tid;}).length >= 3){
+      if(top && !hasTop3Slot(tid)){
         toast('今日已有 3 项核心任务，请先取消其中一项');
         return;
       }
@@ -4656,8 +5153,10 @@ document.addEventListener('click', function(e){
       var focusDate = focus ? TODAY_STR : (existingTask?.focusDate === TODAY_STR ? '' : (existingTask?.focusDate || ''));
       var estimate = Number($('#mTaskPomos').value);
       if(!Number.isSafeInteger(estimate) || estimate < 1){ toast('预估番茄数请输入正整数'); return; }
+      var taskProject = byId(S.projects,$('#mTaskProj').value);
+      var taskMilestone = taskProject && byId(taskProject.milestones,$('#mTaskMilestone').value);
       var payload = {
-        title:tTitle, projectId:$('#mTaskProj').value, priority:$('#mTaskQuad').value,
+        title:tTitle, projectId:taskProject?.id || '', milestoneId:taskMilestone?.id || '', priority:$('#mTaskQuad').value,
         status:stVal, due:$('#mTaskDue').value, pomosEst:estimate,
         focusDate:focusDate, isToday:focus, isTop3:top,
         subtasks:subs.filter(function(sub){return !!sub.text;}), desc:outlineValue($('#mTaskDesc')), result:outlineValue($('#mTaskResult'))
@@ -4753,12 +5252,19 @@ document.addEventListener('click', function(e){
     case 'toggle-sched':
       var sc = byId(S.schedules, el.dataset.id);
       var occ = sc && schedulesOn(el.dataset.date, [sc])[0];
-      if(occ){
-        if(sc.repeat === 'none') sc.done = !occ.done;
-        else (sc.exceptions ||= {})[occ.date] = !occ.done;
-        save(); renderCurrent();
-      }
+      if(occ) setScheduleDone(sc,occ,!occ.done);
       break;
+    case 'dismiss-schedule-alert': el.closest('.schedule-alert')?.remove(); break;
+    case 'open-schedule-alert': {
+      const occurrence = scheduleAlertOccurrence(el.closest('.schedule-alert'));
+      if(occurrence && !$('#modalLayer').classList.contains('open')) openScheduleModal(occurrence.id,occurrence.date);
+      break;
+    }
+    case 'complete-schedule-alert': {
+      const occurrence = scheduleAlertOccurrence(el.closest('.schedule-alert'));
+      if(occurrence) setScheduleDone(byId(S.schedules,occurrence.id),occurrence,true);
+      break;
+    }
     case 'skip-sched':
       var series = byId(S.schedules, el.dataset.id);
       if(series){ (series.exceptions ||= {})[el.dataset.date] = 'skip'; closeModal(); save(); renderCurrent(); toast('已移除这一次日程'); }
@@ -4771,32 +5277,82 @@ document.addEventListener('click', function(e){
       closeModal(); save(); renderCurrent(); toast('已删除日程');
       break;
     case 'new-project': openProjectModal(); break;
-    case 'save-project':
-      var pn = $('#mProjName').value.trim();
-      if(!pn) return;
-      S.projects.push({ id:uid('p'), name:pn, desc:$('#mProjDesc').value.trim(), color:$('#mProjColor').value });
-      closeModal(); save(); renderCurrent(); toast('项目已创建');
+    case 'edit-project': openProjectModal(el.dataset.id); break;
+    case 'save-project': {
+      const id = el.dataset.id;
+      const project = id ? byId(S.projects,id) : null;
+      if(id && !project) break;
+      const name = $('#mProjName').value.trim(), startDate = $('#mProjStart').value, dueDate = $('#mProjDue').value;
+      if(!name){ toast('请输入项目名称'); $('#mProjName').focus(); break; }
+      if((startDate && !isDate(startDate)) || (dueDate && !isDate(dueDate))){ toast('请输入有效的项目日期'); break; }
+      if(startDate && dueDate && dueDate < startDate){ toast('项目截止日期须等于或晚于开始日期'); $('#mProjDue').focus(); break; }
+      const fields = {name,desc:$('#mProjDesc').value.trim(),startDate,dueDate,status:$('#mProjStatus').value,color:$('#mProjColor').value};
+      closeModal();
+      if(project){
+        Object.assign(project,fields);
+        save(); renderCurrent();
+      }else{
+        S.ui.projectId = uid('p');
+        S.ui.projectMilestone = '';
+        S.ui.projectStatus = 'all';
+        S.projects.push({id:S.ui.projectId,...fields,milestones:[]});
+        switchView('projects');
+      }
+      toast(project?'项目已保存':'项目已创建');
       break;
+    }
     case 'del-project':
-      confirmData('删除项目', '项目下的任务会保留，并移到「无归属」。', 'delete-project-confirm', '删除项目', el.dataset.id);
+      confirmData('删除项目', '项目及其里程碑将被删除，任务会移到「无归属」。', 'delete-project-confirm', '删除项目', el.dataset.id);
       break;
     case 'delete-project-confirm':
       S.projects = S.projects.filter(function(p){return p.id !== el.dataset.id;});
-      S.tasks.forEach(function(t){ if(t.projectId === el.dataset.id) t.projectId = ''; });
+      S.tasks.forEach(function(t){ if(t.projectId === el.dataset.id) t.projectId = t.milestoneId = ''; });
       if(S.ui.filterProject === el.dataset.id) S.ui.filterProject = 'all';
+      if(S.ui.projectId === el.dataset.id) S.ui.projectId = S.ui.projectMilestone = '';
       closeModal(); save(); renderCurrent(); toast('已删除项目');
       break;
+    case 'edit-milestone': openMilestoneModal(byId(S.projects,S.ui.projectId),el.dataset.id); break;
+    case 'save-milestone': {
+      const p = byId(S.projects,S.ui.projectId);
+      const id = el.dataset.id;
+      const existing = p && id ? byId(p.milestones,id) : null;
+      if(!p || (id && !existing)) break;
+      const title = $('#mMilestoneTitle').value.trim();
+      if(!title){ toast('请输入里程碑名称'); $('#mMilestoneTitle').focus(); break; }
+      const due = $('#mMilestoneDue').value;
+      if(due && !isDate(due)){ toast('请输入有效的里程碑截止日期'); break; }
+      const fields = {title,due,desc:$('#mMilestoneDesc').value.trim()};
+      if(existing) Object.assign(existing,fields);
+      else p.milestones.push({id:uid('ms'),...fields,done:false});
+      closeModal(); save(); renderCurrent(); toast('里程碑已保存');
+      break;
+    }
+    case 'toggle-milestone': {
+      const p = byId(S.projects,S.ui.projectId);
+      const m = p && byId(p.milestones,el.dataset.id);
+      if(m){ m.done = !m.done; save(); renderCurrent(); }
+      break;
+    }
+    case 'del-milestone':
+      confirmData('删除里程碑','关联任务会保留在项目中。','delete-milestone-confirm','删除里程碑',el.dataset.id);
+      break;
+    case 'delete-milestone-confirm': {
+      const p = byId(S.projects,S.ui.projectId);
+      if(!p || !byId(p.milestones,el.dataset.id)) break;
+      p.milestones = p.milestones.filter(function(m){return m.id !== el.dataset.id;});
+      S.tasks.forEach(function(t){if(t.projectId === p.id && t.milestoneId === el.dataset.id) t.milestoneId = '';});
+      if(S.ui.projectMilestone === el.dataset.id) S.ui.projectMilestone = '';
+      closeModal(); save(); renderCurrent(); toast('已删除里程碑');
+      break;
+    }
     case 'add-inbox':
-      var ib = $('#inboxInput');
-      if(ib && ib.value.trim()){
-        S.inbox.unshift({ id:uid('i'), text:ib.value.trim(), createdAt:TODAY_STR });
-        ib.value = ''; save(); renderCurrent(); toast('已存入收集箱');
-      }
+      saveQuickCapture($('#inboxInput'),true);
       break;
     case 'inbox-to-task':
       var item = byId(S.inbox, el.dataset.id);
       if(item){
-        S.tasks.unshift({ id:uid('t'), title:item.text, desc:'来自收集箱', projectId:'', priority:'q2', status:'todo', due:TODAY_STR, doneAt:'', pomosEst:1, pomosDone:0, focusDate:TODAY_STR, isToday:true, isTop3:false, subtasks:[] });
+        var ideaLines = item.text.trim().split(/\r?\n/);
+        addTask({title:ideaLines.shift().trim(),desc:ideaLines.join('\n').trimEnd() || '来自收集箱',due:TODAY_STR,focusDate:TODAY_STR,isToday:true});
         S.inbox = S.inbox.filter(function(x){return x.id !== item.id;});
         save(); renderCurrent(); toast('已转为今日聚焦任务');
       }
@@ -4960,6 +5516,22 @@ document.addEventListener('click', function(e){
     case 'set-accent': S.settings.accent = el.dataset.hex; save(); applyTheme(); renderThemePop(); break;
     case 'set-wp': S.settings.wp = el.dataset.v; save(); applyWallpaper(); renderThemePop(); break;
     case 'clear-wp': S.settings.wp = 'none'; S.settings.wallpaper = ''; save(); applyWallpaper(); renderThemePop(); break;
+    case 'schedule-reminders':
+      S.settings.remind.scheduleOn = !S.settings.remind.scheduleOn;
+      save(); renderCurrent(); checkScheduleReminders();
+      break;
+    case 'allow-schedule-notices':
+      if(!DESKTOP && browserNoticeAvailable()) Notification.requestPermission().then(function(permission){
+        if(S.ui.view === 'migrate') renderMigrate();
+        if(permission === 'granted') toast('已允许浏览器发送系统通知');
+        else toast('可继续使用工作台内的日程提醒');
+      }).catch(function(){toast('可继续使用工作台内的日程提醒');});
+      break;
+    case 'test-schedule-notice':
+      sendScheduleNotice('示例日程已到开始时间','flowdesk-schedule-preview').then(function(sent){
+        toast(sent?'已发送测试系统通知':'工作台日程提醒 · 示例日程已到开始时间');
+      });
+      break;
     case 'remind-on': S.settings.remind.on = !S.settings.remind.on; save(); renderCurrent(); break;
     case 'remind-now': maybeRemind(true); break;
     case 'remind-snooze': S.settings.remind.snooze = TODAY_STR; closeModal(); save(); toast('今天不再提醒'); break;
@@ -5063,6 +5635,17 @@ document.addEventListener('change', function(e){
   if(Store.busy) return;
   var el = e.target;
   if(el.id === 'fltProj'){ S.ui.filterProject = el.value; save(); renderCurrent(); }
+  else if(el.id === 'mTaskProj'){ renderTaskMilestoneOptions(''); }
+  else if(el.id === 'projectStatusFilter'){
+    S.ui.projectStatus = oneOf(el.value,['all',...Object.keys(PROJECT_STATUS)],'all');
+    save(); renderProjects();
+    $('#projectStatusFilter').focus();
+  }
+  else if(el.id === 'projectMilestoneFilter'){
+    S.ui.projectMilestone = el.value;
+    save(); renderProjects();
+    $('#projectMilestoneFilter')?.focus();
+  }
   else if(el.id === 'dayTaskProject'){
     dayTaskFilter.project = el.value;
     openDayTasks(el.dataset.taskDay);
@@ -5109,6 +5692,7 @@ document.addEventListener('change', function(e){
 document.addEventListener('input', function(e){
   if(!S || Store.busy) return;
   if(e.target.id === 'globalSearch'){ renderSearch(); }
+  else if(e.target.id === 'top3Search'){ renderTop3Choices(e.target.value); }
   else if(e.target.id === 'aiEndpoint'){ updateAiHttpOptions(); }
   else if(e.target.id === 'aiDocument'){ AI.document = e.target.value; $('#aiDocCount').textContent = AI.document.length + ' / ' + AI_DOCUMENT_LIMIT + ' 字符'; }
   else if(e.target.id === 'aiResult'){ AI.result = e.target.value; }
@@ -5198,6 +5782,14 @@ document.addEventListener('keydown', function(e){
   if(e.target.id === 'petQuestion' && e.key === 'Enter' && (e.ctrlKey || e.metaKey)){
     e.preventDefault(); $('#petSend').click(); return;
   }
+  if(e.key === 'Enter' && !e.shiftKey && !e.altKey && ['quickInput','captureInput'].includes(e.target.id)){
+    var ideaShortcut = e.ctrlKey || e.metaKey;
+    if(ideaShortcut || e.target.id === 'quickInput'){
+      e.preventDefault();
+      if(!e.repeat) $('[data-act="' + (ideaShortcut?'quick-idea':'quick-add') + '"][data-capture-input="' + e.target.id + '"]')?.click();
+      return;
+    }
+  }
   if($('#modalLayer').classList.contains('open')) return;
   if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b'){
     e.preventDefault();
@@ -5205,7 +5797,7 @@ document.addEventListener('keydown', function(e){
   }else if((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k'){
     e.preventDefault(); $('#globalSearch').focus();
   }else if(e.key === 'Enter'){
-    var action = {quickInput:'quick-add',inboxInput:'add-inbox',newHabitName:'add-habit'}[document.activeElement?.id];
+    var action = {inboxInput:'add-inbox',newHabitName:'add-habit'}[document.activeElement?.id];
     if(action){
       e.preventDefault();
       $('[data-act="' + action + '"]')?.click();
@@ -5230,8 +5822,12 @@ async function boot(){
   startPomoClock();
 
   initPet();
+  checkScheduleReminders();
+  setInterval(checkScheduleReminders,5000);
+  window.addEventListener('focus',checkScheduleReminders);
   if(DESKTOP){
     var appWindow = window.__TAURI__.window.getCurrentWindow();
+    window.__TAURI__.event.listen('schedule-reminder-tick',checkScheduleReminders).catch(function(){});
     var closing = false;
     appWindow.onCloseRequested(async function(event){
       event.preventDefault();
@@ -5259,7 +5855,7 @@ async function boot(){
   setInterval(updateClock, 30000);
   document.addEventListener('visibilitychange', function(){
     if(document.hidden && Store.pending) Store.flush();
-    if(!document.hidden){ updateClock(); pomoTick(); }
+    if(!document.hidden){ updateClock(); pomoTick(); checkScheduleReminders(); }
   });
   window.addEventListener('beforeunload', function(event){
     if(Store.cacheError && (Store.mode === 'browser' || Store.pending)){
