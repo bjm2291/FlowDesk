@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>FlowDesk · 个人工作台 v2.7.13</title>
+<title>FlowDesk · 个人工作台 v2.7.14</title>
 <style>
 :root{
   --bg:#f5f6f9; --bg-soft:#eceef3;
@@ -337,6 +337,32 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
 .project-space .card-head{flex-wrap:wrap}
 .project-space .card-head select{max-width:220px}
 .project-space .project-tasks .card-body{min-width:0}
+.project-activity-body{display:grid;gap:10px}
+.project-log-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--card-2)}
+.project-log-row h4{font-size:13px;overflow-wrap:anywhere}
+.project-log-row h4 button{text-align:left}
+.project-log-row h4 button:hover{text-decoration:underline}
+.project-log-row .project-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:3px}
+.project-log-value{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--text-2)}
+.project-log-value.format{font-family:Consolas,"Courier New",monospace;padding:8px;background:var(--bg-soft);border-radius:8px}
+.project-log-section{display:grid;gap:4px;min-width:0}
+.project-log-section h4{font-size:12px}
+.project-mindmap{--mind-line:var(--text-3);max-height:440px;overflow:auto;padding:14px;border:1px solid var(--border);border-radius:10px;background:var(--bg-soft)}
+.mind-tree,.mind-branch{display:flex;align-items:center;width:max-content}
+.mind-children{list-style:none;margin:0;padding:0 0 0 16px;position:relative}
+.mind-children::before,.mind-children>li::after{content:"";position:absolute;top:50%;left:0;width:16px;border-top:1px solid var(--mind-line)}
+.mind-children>li{position:relative;padding:6px 0 6px 16px}
+.mind-children>li::before{content:"";position:absolute;left:0;top:0;height:100%;border-left:1px solid var(--mind-line)}
+.mind-children>li:first-child::before{top:50%;height:50%}
+.mind-children>li:last-child::before{top:0;height:50%}
+.mind-children>li:only-child::before{display:none}
+.mind-node{display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--border);border-radius:9px;background:var(--card);min-height:34px;max-width:245px}
+.mind-node.root{background:var(--indigo-bg);border-color:var(--indigo);color:var(--indigo-fg);font-weight:700}
+.mind-node.record{border-style:dashed;color:var(--indigo-fg)}
+.mind-node-title{overflow-wrap:anywhere;text-align:left;font-size:12.5px}
+.mind-node-title:hover{text-decoration:underline}
+.mind-node.root .mind-node-title:hover{text-decoration:none}
+.mind-node .btn{min-width:22px;padding-inline:4px}
 .mx-quad{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:12px;min-height:190px}
 
 /* Pomodoro */
@@ -550,7 +576,7 @@ html[data-theme="dark"] .ws-day.active{color:#0b1020}
         <div class="sb-logo">F</div>
         <div style="min-width:0">
           <div class="sb-title">FlowDesk</div>
-          <div class="sb-sub">个人工作台 v2.7.13</div>
+          <div class="sb-sub">个人工作台 v2.7.14</div>
         </div>
       </div>
       <button class="btn btn-xs" data-act="toggle-sidebar" title="收起左侧栏 (⌘B)" aria-label="收起左侧栏">«</button>
@@ -718,7 +744,7 @@ var POMO_BREAK = 5 * 60;
 var TL_START = 8;
 var TL_END = 21;
 var TL_H = 42;
-var APP_VERSION = '2.7.13';
+var APP_VERSION = '2.7.14';
 var DESKTOP = document.documentElement.dataset.desktop === 'tauri' && !!window.__TAURI__?.core?.invoke;
 var STORE_KEY = 'flowdesk.v1';
 function desktopInvoke(command,args){
@@ -734,6 +760,13 @@ var WP_KEY = 'flowdesk.wp';
 
 var TASK_STATUS = {todo:'待办',in_progress:'进行中',done:'已完成'};
 var PROJECT_STATUS = {planned:'计划中',active:'进行中',paused:'已暂停',done:'已完成'};
+var PROJECT_PROGRESS_FIELDS = [
+  ['details','过程与细节','记录做了什么、观察到什么或遇到的限制'],
+  ['resources','代码或资料位置','填本地路径、仓库地址、提交编号或文件位置'],
+  ['configuration','实验配置或实施条件','记录参数、环境、数据、版本或执行条件'],
+  ['conclusion','结论与结果','记录结果和证据，便于后续回看'],
+  ['next','下一步','写下待验证的问题或后续行动']
+];
 var NAV_GROUP_DEFAULTS = {work:true,documents:false,review:false,projects:false};
 var TOP_TASK_LIMIT = 3;
 var QUAD = {
@@ -823,6 +856,41 @@ function blankState(){
   return normalizeState({ version:1, projects:[], tasks:[], schedules:[], inbox:[], notes:[] });
 }
 
+function uniqueProjectItems(value){
+  var ids = new Set();
+  return (Array.isArray(value) ? value : []).filter(function(item){
+    if(!plainObject(item) || typeof item.id !== 'string' || !item.id || ids.has(item.id) || typeof item.title !== 'string') return false;
+    ids.add(item.id);
+    return true;
+  });
+}
+
+function normalizeProjectActivity(project){
+  project.mindNodes = uniqueProjectItems(project.mindNodes);
+  var nodes = new Map(project.mindNodes.map(function(node){return [node.id,node];}));
+  project.mindNodes.forEach(function(node){
+    node.parentId = nodes.has(node.parentId) ? node.parentId : '';
+    node.collapsed = node.collapsed === true;
+  });
+  var checked = new Set();
+  project.mindNodes.forEach(function(node){
+    var path = new Set();
+    for(var current=node; current && !checked.has(current.id); current=nodes.get(current.parentId)){
+      if(path.has(current.id)){ current.parentId = ''; break; }
+      path.add(current.id);
+    }
+    path.forEach(function(id){checked.add(id);});
+  });
+  project.progress = uniqueProjectItems(project.progress);
+  project.progress.forEach(function(entry){
+    entry.date = isDate(entry.date) ? entry.date : '';
+    entry.nodeId = nodes.has(entry.nodeId) ? entry.nodeId : '';
+    PROJECT_PROGRESS_FIELDS.forEach(function([key]){
+      entry[key] = typeof entry[key] === 'string' ? entry[key] : '';
+    });
+  });
+}
+
 function normalizeState(o){
   if(!plainObject(o) || (o.version != null && o.version !== 1)) throw new Error('需要 FlowDesk 的 JSON 数据文件');
   var collections = { projects:'name', tasks:'title', schedules:'title', inbox:'text', notes:'title', habits:'name', goals:'title', countdowns:'title' };
@@ -848,6 +916,7 @@ function normalizeState(o){
     p.desc = typeof p.desc === 'string' ? p.desc : '';
     p.startDate = isDate(p.startDate) ? p.startDate : '';
     p.dueDate = isDate(p.dueDate) && (!p.startDate || p.dueDate >= p.startDate) ? p.dueDate : '';
+    normalizeProjectActivity(p);
     var ids = new Set();
     p.milestones = (Array.isArray(p.milestones) ? p.milestones : []).filter(function(m){
       if(!plainObject(m) || typeof m.id !== 'string' || !m.id || ids.has(m.id) || typeof m.title !== 'string') return false;
@@ -945,6 +1014,7 @@ function normalizeState(o){
   ui.projectMilestone = selectedProject?.milestones.some(function(m){return m.id === ui.projectMilestone;}) ? ui.projectMilestone : '';
   ui.projectStatus = oneOf(ui.projectStatus,['all',...Object.keys(PROJECT_STATUS)],'all');
   ui.projectTaskView = oneOf(ui.projectTaskView,['board','list'],'board');
+  ui.projectActivityView = oneOf(ui.projectActivityView,['progress','mindmap'],'progress');
   ui.lobbyMode = oneOf(ui.lobbyMode, ['day','week'], 'day');
   var lobbyCards = plainObject(ui.lobbyCards) ? ui.lobbyCards : {};
   ui.lobbyCards = Object.fromEntries(Object.keys(LOBBY_CARDS).map(function(key){
@@ -2203,6 +2273,77 @@ function projectMilestoneRowsHTML(project,tasks){
   }).join('');
 }
 
+function projectProgressListHTML(project){
+  if(!project.progress.length) return emptyHTML('暂无进展记录','点击「记录进展」，保存过程、配置和结论。');
+  var entries = [...project.progress].sort(function(a,b){return b.date.localeCompare(a.date);});
+  return entries.map(function(entry){
+    var node = byId(project.mindNodes,entry.nodeId);
+    var action = ' data-act="view-project-progress" data-id="' + esc(entry.id) + '"';
+    var preview = entry.conclusion || entry.details;
+    return '<article class="project-log-row"><div><div class="storage-detail">' + esc(entry.date || '日期未填写') +
+      (node?' · ' + esc(node.title):'') + '</div><h4><button' + action + '>' + esc(entry.title) + '</button></h4>' +
+      (preview?'<p class="project-description">' + esc(preview) + '</p>':'') +
+      '</div><button class="btn btn-xs"' + action + '>查看</button></article>';
+  }).join('');
+}
+
+function projectMindNodeHTML(node,hasChildren){
+  var id = ' data-id="' + esc(node.id) + '"';
+  var title = esc(node.title);
+  return '<div class="mind-node"><button class="mind-node-title" title="编辑节点"' +
+    ' data-act="edit-project-node"' + id + '>' + title + '</button>' +
+    '<button class="btn btn-xs" data-act="new-project-node" data-parent="' + esc(node.id) + '" aria-label="为 ' + title + ' 添加子节点">＋</button>' +
+    (hasChildren?'<button class="btn btn-xs" data-act="toggle-project-node"' + id + ' aria-expanded="' + !node.collapsed +
+      '" aria-label="' + (node.collapsed?'展开':'折叠') + title + '">' + (node.collapsed?'▸':'▾') + '</button>':'') + '</div>';
+}
+
+function projectMindmapHTML(project){
+  var groups = new Map();
+  function add(parentId,item){
+    if(!groups.has(parentId)) groups.set(parentId,[]);
+    groups.get(parentId).push(item);
+  }
+  project.mindNodes.forEach(function(node){add(node.parentId,{node:node});});
+  project.progress.forEach(function(entry){add(entry.nodeId,{entry:entry});});
+  var html = ['<div class="project-mindmap" id="projectMindmap" role="region" aria-label="项目脑图，可横向滚动" tabindex="0" data-project-id="' +
+    esc(project.id) + '"><div class="mind-tree"><div class="mind-node root"><span class="mind-node-title">' + esc(project.name) +
+    '</span><button class="btn btn-xs" data-act="new-project-node">＋ 分支</button></div>'];
+  var stack = [];
+  function openChildren(items,after){
+    if(!items?.length){ html.push(after); return; }
+    html.push('<ul class="mind-children">');
+    stack.push({items:items,index:0,after:after});
+  }
+  openChildren(groups.get(''),'</div></div>');
+  while(stack.length){
+    var frame = stack[stack.length-1];
+    if(frame.index === frame.items.length){
+      html.push('</ul>' + frame.after);
+      stack.pop();
+      continue;
+    }
+    var item = frame.items[frame.index++];
+    html.push('<li><div class="mind-branch">');
+    if(item.entry){
+      html.push('<div class="mind-node record"><button class="mind-node-title" title="查看进展记录" data-act="view-project-progress" data-id="' +
+        esc(item.entry.id) + '">' + esc(item.entry.title) + '</button></div></div></li>');
+    }else{
+      var children = groups.get(item.node.id);
+      html.push(projectMindNodeHTML(item.node,!!children?.length));
+      openChildren(item.node.collapsed?null:children,'</div></li>');
+    }
+  }
+  return html.join('');
+}
+
+function projectActivityHTML(project){
+  var map = S.ui.projectActivityView === 'mindmap';
+  return '<section class="card" id="projectActivitySection"><div class="card-head"><div class="segmented" role="group" aria-label="项目进展和脑图">' +
+    '<button class="' + (map?'':'active') + '" aria-pressed="' + !map + '" data-act="project-activity-view" data-v="progress">进展记录</button>' +
+    '<button class="' + (map?'active':'') + '" aria-pressed="' + map + '" data-act="project-activity-view" data-v="mindmap">项目脑图</button></div></div>' +
+    '<div class="card-body project-activity-body">' + (map ? projectMindmapHTML(project) : projectProgressListHTML(project)) + '</div></section>';
+}
+
 function projectDetailHTML(project){
   var id = esc(project.id), tasks = S.tasks.filter(function(t){return t.projectId === project.id;});
   var marker = byId(project.milestones,S.ui.projectMilestone);
@@ -2212,11 +2353,13 @@ function projectDetailHTML(project){
   var color = ST_COLORS[project.color];
   var h = '<div class="vstack project-space"><div><button class="btn btn-sm" data-act="project-overview">← 项目一览</button></div>';
   h += '<section class="card"><div class="card-body project-summary"><div class="project-toolbar"><div class="hstack"><h2 class="project-title"><span class="dot" style="background:' + color + '"></span>' + esc(project.name) +
-    '</h2>' + projectStatusHTML(project) + '</div><button class="btn btn-sm" data-act="edit-project" data-id="' + id + '">编辑项目</button></div>';
+    '</h2>' + projectStatusHTML(project) + '</div><div class="hstack"><button class="btn btn-sm btn-pri" data-act="new-project-progress">＋ 记录进展</button>' +
+    '<button class="btn btn-sm" data-act="edit-project" data-id="' + id + '">编辑项目</button></div></div>';
   if(project.desc) h += '<p class="project-description">' + esc(project.desc) + '</p>';
   h += '<div class="hstack storage-detail"><span>' + (project.startDate?'开始 ' + esc(project.startDate):'未设开始日期') + '</span><span>' +
     (project.dueDate?'截止 ' + esc(project.dueDate):'未设截止日期') + '</span>' + (overdue?'<span class="tag project-late">逾期任务 ' + overdue + ' 项</span>':'') + '</div>';
   h += projectProgressHTML(tasks,color) + '</div></section>';
+  h += projectActivityHTML(project);
   h += '<section class="card"><div class="card-head"><h3>里程碑</h3><div class="hstack"><span class="sub">已达成 ' + project.milestones.filter(function(m){return m.done;}).length + '/' + project.milestones.length +
     '</span><button class="btn btn-xs btn-pri" data-act="edit-milestone">+ 里程碑</button></div></div><div class="card-body project-milestones">' +
     (project.milestones.length ? projectMilestoneRowsHTML(project,tasks) : emptyHTML('还没有里程碑','添加交付节点，再把相关任务归到该里程碑。')) + '</div></section>';
@@ -2234,7 +2377,10 @@ function projectDetailHTML(project){
 
 function renderProjects(){
   var project = byId(S.projects,S.ui.projectId);
+  var graph = $('#projectMindmap');
+  var scroll = graph && graph.dataset.projectId === project?.id ? [graph.scrollLeft,graph.scrollTop] : null;
   $('#projectsRoot').innerHTML = project ? projectDetailHTML(project) : projectOverviewHTML();
+  if(scroll) $('#projectMindmap')?.scrollTo(scroll[0],scroll[1]);
 }
 
 /* 14. 收集箱与笔记 */
@@ -3297,6 +3443,79 @@ function openMilestoneModal(project,id){
     '<div class="fld"><label for="mMilestoneDesc">交付说明</label><textarea id="mMilestoneDesc" rows="4" placeholder="需要交付什么、怎样算达成">' + esc(milestone?.desc || '') + '</textarea></div></div><div class="modal-foot">';
   if(milestone) h += '<button class="btn btn-danger" data-act="del-milestone"' + attr + ' style="margin-right:auto">删除里程碑</button>';
   h += '<button class="btn" data-act="close-modal">取消</button><button class="btn btn-pri" data-act="save-milestone"' + attr + '>保存</button></div>';
+  openModal(h);
+}
+
+function projectNodePath(nodes,id){
+  var path = [];
+  for(var node=nodes.get(id); node; node=nodes.get(node.parentId)) path.push(node);
+  return path;
+}
+
+function projectNodeOptions(project,selected,excluded,rootLabel){
+  var nodes = new Map(project.mindNodes.map(function(node){return [node.id,node];}));
+  var options = '<option value="">' + rootLabel + '</option>';
+  project.mindNodes.forEach(function(node){
+    var path = projectNodePath(nodes,node.id);
+    if(excluded && path.some(function(ancestor){return ancestor.id === excluded;})) return;
+    var label = path.reverse().map(function(ancestor){return ancestor.title;}).join(' / ');
+    options += '<option value="' + esc(node.id) + '"' + (node.id===selected?' selected':'') + '>' + esc(label) + '</option>';
+  });
+  return options;
+}
+
+function openProjectProgressModal(project,id){
+  if(!project) return;
+  var entry = id ? byId(project.progress,id) : null;
+  if(id && !entry) return;
+  var h = '<div class="modal-head"><span>' + (entry?'编辑进展':'记录进展') + '</span><button data-act="close-modal" aria-label="关闭">×</button></div><div class="modal-body">';
+  h += '<div class="fld"><label for="mProgressTitle">进展标题 *</label><input id="mProgressTitle" value="' + esc(entry?.title || '') + '" /></div>';
+  h += '<div class="grid-eq-2"><div class="fld"><label for="mProgressDate">记录日期 *</label><input type="date" id="mProgressDate" value="' +
+    esc(entry?.date || TODAY_STR) + '" /></div>';
+  if(project.mindNodes.length){
+    h += '<div class="fld"><label for="mProgressNode">脑图位置</label><select id="mProgressNode">' +
+      projectNodeOptions(project,entry?.nodeId,'','项目根节点') + '</select></div>';
+  }
+  h += '</div>' + OUTLINE_HINT;
+  PROJECT_PROGRESS_FIELDS.forEach(function([key,label,placeholder]){
+    var fieldId = 'progress-' + key;
+    h += '<div class="fld"><label for="' + fieldId + '">' + label + '</label><textarea id="' + fieldId +
+      '" rows="' + (key==='configuration' || key==='details'?'3':'2') + '"' + OUTLINE_FIELD + ' placeholder="' + placeholder + '">' + esc(entry?.[key] || '') + '</textarea></div>';
+  });
+  h += '</div><div class="modal-foot">';
+  if(entry) h += '<button class="btn btn-danger" data-act="del-project-progress" data-id="' + esc(entry.id) + '" style="margin-right:auto">删除</button>';
+  h += '<button class="btn" data-act="close-modal">取消</button><button class="btn btn-pri" data-act="save-project-progress" data-id="' + esc(id||'') + '">保存</button></div>';
+  openModal(h);
+}
+
+function viewProjectProgress(project,id){
+  var entry = project && byId(project.progress,id);
+  if(!entry) return;
+  var node = byId(project.mindNodes,entry.nodeId);
+  var attr = ' data-id="' + esc(id) + '"';
+  var h = '<div class="modal-head"><span>' + esc(entry.title) + '</span><button data-act="close-modal" aria-label="关闭">×</button></div><div class="modal-body">';
+  h += '<div class="storage-detail">' + esc(entry.date || '日期未填写') + (node?' · ' + esc(node.title):'') + '</div>';
+  PROJECT_PROGRESS_FIELDS.forEach(function([key,label]){
+    if(!entry[key]) return;
+    h += '<section class="project-log-section"><div class="hstack"><h4>' + label + '</h4>' +
+      (key==='resources'?'<button class="btn btn-xs" data-act="copy-project-resources"' + attr + '>复制位置</button>':'') + '</div><p class="project-log-value' +
+      (key==='configuration' || key==='resources'?' format':'') + '">' + esc(entry[key]) + '</p></section>';
+  });
+  h += '</div><div class="modal-foot"><button class="btn" data-act="close-modal">关闭</button><button class="btn btn-pri" data-act="edit-project-progress"' + attr + '>编辑</button></div>';
+  openModal(h);
+}
+
+function openProjectNodeModal(project,id,branchParent){
+  if(!project) return;
+  var node = id ? byId(project.mindNodes,id) : null;
+  if(id && !node) return;
+  var selected = node ? node.parentId : (branchParent || '');
+  var h = '<div class="modal-head"><span>' + (node?'编辑脑图节点':'添加脑图节点') + '</span><button data-act="close-modal" aria-label="关闭">×</button></div><div class="modal-body">';
+  h += '<div class="fld"><label for="mProjectNodeTitle">节点名称 *</label><input id="mProjectNodeTitle" value="' + esc(node?.title || '') + '" /></div>';
+  h += '<div class="fld"><label for="mProjectNodeParent">上级节点</label><select id="mProjectNodeParent">' +
+    projectNodeOptions(project,selected,id,'项目根节点') + '</select></div></div><div class="modal-foot">';
+  if(node) h += '<button class="btn btn-danger" data-act="del-project-node" data-id="' + esc(id) + '" style="margin-right:auto">删除节点</button>';
+  h += '<button class="btn" data-act="close-modal">取消</button><button class="btn btn-pri" data-act="save-project-node" data-id="' + esc(id || '') + '">保存</button></div>';
   openModal(h);
 }
 
@@ -5087,6 +5306,11 @@ document.addEventListener('click', function(e){
       save(); renderProjects();
       $('#projectTaskSection [data-act="project-task-view"][aria-pressed="true"]')?.focus();
       break;
+    case 'project-activity-view':
+      S.ui.projectActivityView = oneOf(el.dataset.v,['progress','mindmap'],'progress');
+      save(); renderProjects();
+      $('#projectActivitySection [aria-pressed="true"]')?.focus();
+      break;
     case 'filter-milestone': {
       const p = byId(S.projects,S.ui.projectId);
       if(!p || !byId(p.milestones,el.dataset.id)) break;
@@ -5333,14 +5557,15 @@ document.addEventListener('click', function(e){
         S.ui.projectId = uid('p');
         S.ui.projectMilestone = '';
         S.ui.projectStatus = 'all';
-        S.projects.push({id:S.ui.projectId,...fields,milestones:[]});
+        S.ui.projectActivityView = 'progress';
+        S.projects.push({id:S.ui.projectId,...fields,milestones:[],progress:[],mindNodes:[]});
         switchView('projects');
       }
       toast(project?'项目已保存':'项目已创建');
       break;
     }
     case 'del-project':
-      confirmData('删除项目', '项目及其里程碑将被删除，任务会移到「无归属」。', 'delete-project-confirm', '删除项目', el.dataset.id);
+      confirmData('删除项目', '项目、里程碑、进展记录和脑图将被删除。任务会移到「无归属」。', 'delete-project-confirm', '删除项目', el.dataset.id);
       break;
     case 'delete-project-confirm':
       S.projects = S.projects.filter(function(p){return p.id !== el.dataset.id;});
@@ -5381,6 +5606,99 @@ document.addEventListener('click', function(e){
       S.tasks.forEach(function(t){if(t.projectId === p.id && t.milestoneId === el.dataset.id) t.milestoneId = '';});
       if(S.ui.projectMilestone === el.dataset.id) S.ui.projectMilestone = '';
       closeModal(); save(); renderCurrent(); toast('已删除里程碑');
+      break;
+    }
+    case 'new-project-progress':
+    case 'edit-project-progress':
+      openProjectProgressModal(byId(S.projects,S.ui.projectId),el.dataset.id);
+      break;
+    case 'view-project-progress':
+      viewProjectProgress(byId(S.projects,S.ui.projectId),el.dataset.id);
+      break;
+    case 'copy-project-resources': {
+      const project = byId(S.projects,S.ui.projectId);
+      const entry = project && byId(project.progress,el.dataset.id);
+      if(entry?.resources) copyReview(entry.resources,'已复制代码或资料位置');
+      break;
+    }
+    case 'save-project-progress': {
+      const project = byId(S.projects,S.ui.projectId);
+      const id = el.dataset.id;
+      const existing = project && id ? byId(project.progress,id) : null;
+      if(!project || (id && !existing)) break;
+      const title = $('#mProgressTitle').value.trim();
+      const date = $('#mProgressDate').value;
+      if(!title){ toast('请输入进展标题'); $('#mProgressTitle').focus(); break; }
+      if(!isDate(date)){ toast('请选择有效的记录日期'); $('#mProgressDate').focus(); break; }
+      const nodes = new Map(project.mindNodes.map(function(node){return [node.id,node];}));
+      const selected = $('#mProgressNode')?.value;
+      const nodeId = nodes.has(selected) ? selected : '';
+      const fields = {title,date,nodeId};
+      PROJECT_PROGRESS_FIELDS.forEach(function([key]){fields[key] = outlineValue($('#progress-' + key));});
+      if(S.ui.projectActivityView === 'mindmap' && existing?.nodeId !== nodeId){
+        projectNodePath(nodes,nodeId).forEach(function(node){node.collapsed = false;});
+      }
+      if(existing) Object.assign(existing,fields);
+      else project.progress.unshift({id:uid('pp'),...fields});
+      closeModal(); save(); renderCurrent(); toast('进展已保存');
+      break;
+    }
+    case 'del-project-progress':
+      confirmData('删除进展','这条记录会从进展列表及关联脑图位置移除。','delete-project-progress-confirm','删除记录',el.dataset.id);
+      break;
+    case 'delete-project-progress-confirm': {
+      const project = byId(S.projects,S.ui.projectId);
+      if(!project || !byId(project.progress,el.dataset.id)) break;
+      project.progress = project.progress.filter(function(entry){return entry.id !== el.dataset.id;});
+      closeModal(); save(); renderCurrent(); toast('已删除进展');
+      break;
+    }
+    case 'new-project-node':
+    case 'edit-project-node':
+      openProjectNodeModal(byId(S.projects,S.ui.projectId),el.dataset.id,el.dataset.parent);
+      break;
+    case 'save-project-node': {
+      const project = byId(S.projects,S.ui.projectId);
+      const id = el.dataset.id;
+      if(!project) break;
+      const nodes = new Map(project.mindNodes.map(function(node){return [node.id,node];}));
+      const node = nodes.get(id);
+      if(id && !node) break;
+      const title = $('#mProjectNodeTitle').value.trim();
+      if(!title){ toast('请输入节点名称'); $('#mProjectNodeTitle').focus(); break; }
+      const selected = $('#mProjectNodeParent').value;
+      const parentId = nodes.has(selected) ? selected : '';
+      const ancestors = projectNodePath(nodes,parentId);
+      if(ancestors.some(function(ancestor){return ancestor.id === id;})){
+        toast('请选择其他上级节点');
+        break;
+      }
+      if(node) Object.assign(node,{title,parentId});
+      else project.mindNodes.push({id:uid('pm'),title,parentId,collapsed:false});
+      ancestors.forEach(function(ancestor){ancestor.collapsed = false;});
+      closeModal(); save(); renderCurrent(); toast('节点已保存');
+      break;
+    }
+    case 'toggle-project-node': {
+      const project = byId(S.projects,S.ui.projectId);
+      const node = project && byId(project.mindNodes,el.dataset.id);
+      if(!node) break;
+      node.collapsed = !node.collapsed;
+      save(); renderProjects();
+      $$('#projectMindmap [data-act="toggle-project-node"]').find(function(button){return button.dataset.id === node.id;})?.focus();
+      break;
+    }
+    case 'del-project-node':
+      confirmData('删除脑图节点','子节点与关联进展会上移到上一级。','delete-project-node-confirm','删除节点',el.dataset.id);
+      break;
+    case 'delete-project-node-confirm': {
+      const project = byId(S.projects,S.ui.projectId);
+      const node = project && byId(project.mindNodes,el.dataset.id);
+      if(!node) break;
+      project.mindNodes = project.mindNodes.filter(function(item){return item.id !== node.id;});
+      project.mindNodes.forEach(function(item){if(item.parentId === node.id) item.parentId = node.parentId;});
+      project.progress.forEach(function(entry){if(entry.nodeId === node.id) entry.nodeId = node.parentId;});
+      closeModal(); save(); renderCurrent(); toast('已删除节点');
       break;
     }
     case 'add-inbox':
