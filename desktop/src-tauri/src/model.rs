@@ -34,6 +34,8 @@ pub struct ModelRequest {
     model: String,
     system: String,
     prompt: String,
+    #[serde(default)]
+    image: String,
     max_tokens: u32,
 }
 
@@ -68,6 +70,11 @@ fn validated_endpoint(request: &ModelRequest) -> Result<Url, &'static str> {
         || request.model.chars().count() > 200
         || request.system.len() > 9600
         || request.prompt.trim().is_empty()
+        || request.image.len() > 900_000
+        || (!request.image.is_empty()
+            && !request.image.strip_prefix("data:image/jpeg;base64,").is_some_and(|data| {
+                !data.is_empty() && data.bytes().all(|c| c.is_ascii_alphanumeric() || matches!(c, b'+' | b'/' | b'='))
+            }))
         || request.prompt.len() > 104_000
         || ![128, 1024, 2048].contains(&request.max_tokens)
     {
@@ -84,7 +91,15 @@ async fn send_model(client: &Client, url: Url, request: &ModelRequest) -> ModelR
     if !request.system.is_empty() {
         messages.push(json!({"role": "system", "content": request.system}));
     }
-    messages.push(json!({"role": "user", "content": request.prompt}));
+    let content = if request.image.is_empty() {
+        json!(request.prompt)
+    } else {
+        json!([
+            {"type":"text", "text":request.prompt},
+            {"type":"image_url", "image_url":{"url":request.image}}
+        ])
+    };
+    messages.push(json!({"role": "user", "content": content}));
     let mut body = json!({
         "model": request.model,
         "messages": messages,

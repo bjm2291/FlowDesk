@@ -1,12 +1,29 @@
 # FlowDesk 个人工作台
 
-**[下载 FlowDesk v2.7.13（Windows x64 安装包）](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.13/FlowDesk-v2.7.13-x64-setup.exe)** · **[在线体验](https://bjm2291.github.io/FlowDesk/)** · **[下载 v2.7.13（本地 Web 版 ZIP）](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.13.zip)**
+**[下载 Windows x64 安装包 · v3.0.0](https://github.com/bjm2291/FlowDesk/releases/download/v3.0.0/FlowDesk-v3.0.0-x64-setup.exe)** · **[下载 Web 离线 ZIP · v3.0.0](https://github.com/bjm2291/FlowDesk/releases/download/v3.0.0/FlowDesk-v3.0.0-web.zip)** · [在线体验](https://bjm2291.github.io/FlowDesk/) · [发布说明与文件校验](https://github.com/bjm2291/FlowDesk/releases/tag/v3.0.0)
 
-FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟、习惯、复盘和报告中心。桌面版提供 Windows 独立窗口，支持文档解析、本地或云端大模型，以及用模板生成周报、月报和年终总结。
+FlowDesk 把任务、日程、项目进展、笔记和报告放在一个离线优先的工作台里。选择今日、本周、本月或本年，点击成果卡即可查看数字背后的原始记录。
+
+![FlowDesk v3.0.0 日常办公布局，展示本月成果、今日任务和本周日程](docs/screenshots/dashboard.png)
+
+[查看统计、明细、项目、换肤和报告截图](#演示截图) · [安装桌面版](#安装-windows-桌面版) · [打开本地 Web 版](#打开本地-web-版)
+
+## 试用 v3.0.0
+
+- **调整工作台**　切换日常办公、科研项目、数据总览、极简专注或经典三栏。点「编辑布局」拖动、调宽或隐藏卡片，点「主题」调整整套界面。
+- **追溯工作成果**　点击「完成任务」「参与项目」「新增笔记」「工作记录」「完成日程」，在明细中筛选、导出 CSV 或打开原记录。重复日程会定位到对应日期。
+- **查看年度趋势**　在「数据统计」按日、周、月、季度、半年、年或自定义日期筛选。点击趋势柱、热力图日期或项目贡献数字查看明细。完成量按实际完成日期统计，计划完成率按计划日期分组。
+- **推进项目**　用看板、里程碑、排期和时间线管理任务。记录过程、配置、结论及下一步，在脑图中关联任务与笔记。按 Ctrl+K 搜索工作台内容。
+
+## 本地账户与数据
+
+点击右上角头像设置本机密码、自动锁定或切换账户。默认工作台可选择保存目录，密码仅锁定当前客户端，已有数据文件和数据库仍为明文。独立账户使用本机加密存储，从空白开始，不连接默认目录或 PocketBase，账户和数据不会跨端自动同步。
+
+独立账户密码遗失后无法找回。升级、迁移或清理站点数据前请导出 JSON，妥善保管明文备份。个人中心可查看最近 7 个本地恢复点。
 
 ## 安装 Windows 桌面版
 
-1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v2.7.13-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v2.7.13/FlowDesk-v2.7.13-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
+1. 在 Windows 10 或 11（64 位）下载并双击 [FlowDesk-v3.0.0-x64-setup.exe](https://github.com/bjm2291/FlowDesk/releases/download/v3.0.0/FlowDesk-v3.0.0-x64-setup.exe)，按提示安装。安装包未签名，Windows 可能显示「未知发布者」。
 2. 安装完成时打开 FlowDesk，之后可从开始菜单启动。工作台会在独立窗口打开，无需打开浏览器或启动 PocketBase。
 3. 首次启动是空白工作台。如果电脑缺少 WebView2，安装器会引导联网安装该运行时。工作台的本地功能可离线使用，模型功能需要能访问配置的模型服务。
 
@@ -22,10 +39,10 @@ FlowDesk 是离线优先的个人工作台，包含任务、日程、番茄钟�
 
 ## 打开本地 Web 版
 
-1. 下载 [v2.7.13 源码 ZIP](https://github.com/bjm2291/FlowDesk/archive/refs/tags/v2.7.13.zip)，把整个压缩包解压到一个文件夹。
+1. 下载 [v3.0.0 Web 离线 ZIP](https://github.com/bjm2291/FlowDesk/releases/download/v3.0.0/FlowDesk-v3.0.0-web.zip)，把整个压缩包解压到一个文件夹。
 2. 用 Edge 或 Chrome 打开解压后的 `flowdesk.html`，并将 `vendor` 文件夹留在网页旁边。PDF 文字提取所需的组件已随 ZIP 提供，可以离线运行。
 
-GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道文件夹请使用桌面版或本地 Web 版。[旧版 v2.6.0 浏览器离线 ZIP](https://github.com/bjm2291/FlowDesk/releases/download/v2.6.0/FlowDesk-v2.6.0.zip)
+GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道文件夹请使用桌面版或本地 Web 版。
 
 ### 浏览器版选择数据保存目录
 
@@ -62,11 +79,11 @@ GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道�
 - 在首页月历、周卡片或时间轴上双击日期，打开当天任务。可以新增、编辑或勾选完成。新建时自动填入该日期，保存后返回当天任务列表。单击日期也可切换日期，再点「当天任务」。
 - 「月历速览」和「本周节奏」可分别折叠或隐藏，剩余卡片自动重排。「首页卡片」菜单会在选定状态后收起。
 
-## 任务大纲与日程详情（v2.7.9）
+## 任务大纲与日程详情
 
 - 点击任务标题即可编辑。在「任务详情」「完成记录」或子任务记录中按 Tab 缩进，按 Shift+Tab 减少缩进。选中多行可一起调整，回车会延续缩进。先按 Esc 再按 Tab 可切换控件。
 - 任务列表初次只显示标题，点击左侧箭头可展开全文或折叠。每项任务的展开状态单独保存。双击日期打开当天任务后，可以按项目筛选。
-- 点击时间轴上的日程标题可编辑多行详情。重复日程的本次记录按日期保存。拖动时间轴与右侧卡片之间的分隔线可以调整栏宽，双击分隔线恢复默认。
+- 点击时间轴上的日程标题可编辑多行详情。重复日程的本次记录按日期保存。在经典三栏布局中拖动时间轴与右侧卡片之间的分隔线可以调整栏宽，双击分隔线恢复默认。
 
 ## 历史任务补录与前日遗留
 
@@ -82,23 +99,25 @@ GitHub Pages 在线体验使用虚构数据，供试用。导入自己的有道�
 
 ## 日程开始提醒
 
+- 可按需设置额外提前 5、15、30 或 60 分钟提醒，到点提醒仍然保留。
+
 - 日程到点且未完成时，工作台右下角会提醒。提前完成或取消的日程会跳过，重复日程按每次分别提醒。恢复运行时可补提醒过去 15 分钟内开始的未完成日程。
 - Windows 桌面版需保持运行，可以最小化。Windows 允许 FlowDesk 通知时，会显示系统通知。
 - Web 版需保持页面打开。可在「设置与数据 → 外观与提醒设置 → 日程开始提醒」授权浏览器系统通知、测试或关闭提醒。浏览器未授权时，仍可在工作台内查看提醒。
 
 ## 演示截图
 
-### 工作台首页
+以下截图均使用虚构示例，可点击放大。
 
-![浅色工作台首页，显示月历、日程时间轴、番茄钟和今日任务](docs/screenshots/dashboard.png)
+| 年度统计与热力图 | 工作记录明细 |
+| --- | --- |
+| [![按月份统计任务数量和计划完成率](docs/screenshots/statistics.png)](docs/screenshots/statistics.png) | [![按项目或类型筛选进展和复盘](docs/screenshots/details.png)](docs/screenshots/details.png) |
+| **项目空间与任务看板** | **报告中心与周报预览** |
+| [![项目进展、里程碑和任务看板](docs/screenshots/projects.png)](docs/screenshots/projects.png) | [![选择报告周期和模板，预览并归档报告](docs/screenshots/reports.png)](docs/screenshots/reports.png) |
 
-### 整站换肤
+### 深色科研主题
 
-![深色青绿主题应用到侧边栏、顶栏和工作区，右上角显示外观设置](docs/screenshots/dark-theme.png)
-
-### 报告中心
-
-![用虚构任务和日程生成的周报预览，左侧显示周期和模板选项](docs/screenshots/reports.png)
+![深色主题应用到侧栏、顶栏和工作区](docs/screenshots/dark-theme.png)
 
 ## 可选 PocketBase 本机服务
 
